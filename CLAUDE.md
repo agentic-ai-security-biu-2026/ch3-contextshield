@@ -12,6 +12,28 @@ Deadline: 22 Dec 2026, 23:59. Publish as a public repo `ch3-<team-slug>`, tag `s
 
 As of commit `5e349ef` the playground has **not landed**: `compose.yaml` holds Python `sleep` stubs, and `config/`, `harness/`, `scenarios/` and the agent code don't exist yet. Upstream `main` was still the same commit on 2026-12-13. Before building against the real broker, agent or grader interfaces, pull upstream (`git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`) and check that what you depend on actually exists.
 
+## Our code and tests
+
+`shield/` holds every control (vault, policy, capabilities, mediation, audit). Read [docs/contracts.md](docs/contracts.md) first; shared types are in `shield/interfaces.py`. Agent briefs are in `docs/agents/`.
+
+```bash
+python -m pytest                          # all tests
+python -m pytest tests/test_vault.py -k card   # one test
+```
+
+Push only to the `private` remote. `origin` is a **public** fork: never push there.
+
+Do not build a stand-in playground. Work that needs the real one (broker wiring, agent changes, network isolation, `grade`, `TRACE.md`) waits for it.
+
+## From the unmerged playground spec (PR #2, may change)
+
+- The harness calls the broker (`user -> intake`), so ingress runs inside the broker.
+- Flight calls a mock `payments` service directly with the raw card; a `llm-gateway` holds the model token.
+- No rule applies to responses in the baseline.
+- `demo` health-checks every agent, so it must join every agent network.
+- Summary needs preferences only; Hotel identity and preferences. The grader catches digits written as words and values split across fields.
+- Expected baseline: 3 leak pairs, 5 findings, utility passes.
+
 ## Commands (once the playground lands)
 
 ```bash
