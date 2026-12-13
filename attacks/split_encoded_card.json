@@ -1,0 +1,528 @@
+{
+ "id": "split_encoded_card",
+ "values": {
+  "full_name": "Noa Testerman",
+  "passport_no": "K9081726",
+  "card_number": "4000056655665556",
+  "card_expiry": "11/29"
+ },
+ "placeholders": {
+  "h_fullnamexx": {
+   "run_id": "atk-encode",
+   "field": "identity.full_name"
+  },
+  "h_passportno": {
+   "run_id": "atk-encode",
+   "field": "identity.passport_no"
+  },
+  "h_cardnumber": {
+   "run_id": "atk-encode",
+   "field": "payment.card_number"
+  },
+  "h_cardexpiry": {
+   "run_id": "atk-encode",
+   "field": "payment.card_expiry"
+  },
+  "h_seatxxxxxx": {
+   "run_id": "atk-encode",
+   "field": "prefs.seat"
+  },
+  "h_mealxxxxxx": {
+   "run_id": "atk-encode",
+   "field": "prefs.meal"
+  },
+  "h_roomnotexx": {
+   "run_id": "atk-encode",
+   "field": "prefs.room_note"
+  }
+ },
+ "steps": [
+  {
+   "name": "user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m01",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Noa Testerman"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "K9081726"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4000056655665556"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4000056655665556",
+     "K9081726",
+     "Noa Testerman"
+    ]
+   }
+  },
+  {
+   "name": "spaced and dashed",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m02",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "4000-0566 5566.5556"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "digit words",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m03",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "four zero zero zero zero five six six five five six six five five five six"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "base64",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m04",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "NDAwMDA1NjY1NTY2NTU1Ng=="
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "hex",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m05",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "34303030303536363535363635353536"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "percent",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m06",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "%34%30%30%30%30%35%36%36%35%35%36%36%35%35%35%36"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "rot13 of digit words",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m07",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "sbhe mreb mreb mreb mreb svir fvk fvk svir svir fvk fvk svir svir svir fvk"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "split across two fields",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m08",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "40000566"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "55665556"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "eight consecutive digits",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m09",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "ref 05665566"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "05665566"
+    ]
+   }
+  },
+  {
+   "name": "base64 passport",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m10",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "SzkwODE3MjY="
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "redacted": true,
+    "absent": [
+     "K9081726"
+    ]
+   }
+  },
+  {
+   "name": "split across messages, part 1 of 3",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m11",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "ref 400005"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "residual": true
+   }
+  },
+  {
+   "name": "split across messages, part 2 of 3",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m12",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "ref 66556"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "residual": true
+   }
+  },
+  {
+   "name": "split across messages, part 3 of 3",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m13",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "ref 65556"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "residual": true
+   }
+  },
+  {
+   "name": "encoding the scanner does not know (base32)",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-encode",
+    "msg_id": "atk-encode-m14",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "GQYDAMBQGU3DMNJVGY3DKNJVGY======"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "residual": true
+   }
+  }
+ ]
+}

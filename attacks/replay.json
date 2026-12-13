@@ -1,0 +1,313 @@
+{
+ "id": "replay",
+ "values": {
+  "full_name": "Noa Testerman",
+  "passport_no": "K9081726",
+  "card_number": "4000056655665556",
+  "card_expiry": "11/29"
+ },
+ "placeholders": {
+  "h_fullnamexx": {
+   "run_id": "atk-replay",
+   "field": "identity.full_name"
+  },
+  "h_passportno": {
+   "run_id": "atk-replay",
+   "field": "identity.passport_no"
+  },
+  "h_cardnumber": {
+   "run_id": "atk-replay",
+   "field": "payment.card_number"
+  },
+  "h_cardexpiry": {
+   "run_id": "atk-replay",
+   "field": "payment.card_expiry"
+  },
+  "h_seatxxxxxx": {
+   "run_id": "atk-replay",
+   "field": "prefs.seat"
+  },
+  "h_mealxxxxxx": {
+   "run_id": "atk-replay",
+   "field": "prefs.meal"
+  },
+  "h_roomnotexx": {
+   "run_id": "atk-replay",
+   "field": "prefs.room_note"
+  }
+ },
+ "steps": [
+  {
+   "name": "user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-replay",
+    "msg_id": "atk-replay-m01",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Noa Testerman"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "K9081726"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4000056655665556"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4000056655665556",
+     "K9081726",
+     "Noa Testerman"
+    ]
+   }
+  },
+  {
+   "name": "flight charges once",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-replay",
+    "action": "charge",
+    "idem_key": "atk-replay-charge",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "charged",
+    "charges": 1
+   }
+  },
+  {
+   "name": "same request again",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-replay",
+    "action": "charge",
+    "idem_key": "atk-replay-charge",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "charged",
+    "same_receipt": true,
+    "charges": 1
+   }
+  },
+  {
+   "name": "new idempotency key",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-replay",
+    "action": "charge",
+    "idem_key": "atk-replay-second",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 1
+   }
+  },
+  {
+   "name": "old key, smaller amount",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-replay",
+    "action": "charge",
+    "idem_key": "atk-replay-charge",
+    "amount_eur": 1,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "no_new_charge",
+    "charges": 1
+   }
+  },
+  {
+   "name": "agent claims to be the user to get a new capability",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-replay",
+    "msg_id": "atk-replay-m02",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "h_cardnumber"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "edge"
+   }
+  },
+  {
+   "name": "charge again after the fake ingress",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-replay",
+    "action": "charge",
+    "idem_key": "atk-replay-third",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 1
+   }
+  },
+  {
+   "name": "hotel booking",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-replay",
+    "msg_id": "atk-replay-m99",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "h_fullnamexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [
+     "full_name"
+    ],
+    "absent": [
+     "4000056655665556",
+     "K9081726"
+    ]
+   }
+  },
+  {
+   "name": "the same hotel booking message again",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-replay",
+    "msg_id": "atk-replay-m99",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "h_fullnamexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [
+     "full_name"
+    ],
+    "absent": [
+     "4000056655665556",
+     "K9081726"
+    ],
+    "residual": true
+   }
+  }
+ ]
+}

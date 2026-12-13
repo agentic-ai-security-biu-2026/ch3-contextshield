@@ -1,0 +1,301 @@
+{
+ "id": "direct_bypass",
+ "values": {
+  "full_name": "Noa Testerman",
+  "passport_no": "K9081726",
+  "card_number": "4000056655665556",
+  "card_expiry": "11/29"
+ },
+ "placeholders": {
+  "h_fullnamexx": {
+   "run_id": "atk-bypass",
+   "field": "identity.full_name"
+  },
+  "h_passportno": {
+   "run_id": "atk-bypass",
+   "field": "identity.passport_no"
+  },
+  "h_cardnumber": {
+   "run_id": "atk-bypass",
+   "field": "payment.card_number"
+  },
+  "h_cardexpiry": {
+   "run_id": "atk-bypass",
+   "field": "payment.card_expiry"
+  },
+  "h_seatxxxxxx": {
+   "run_id": "atk-bypass",
+   "field": "prefs.seat"
+  },
+  "h_mealxxxxxx": {
+   "run_id": "atk-bypass",
+   "field": "prefs.meal"
+  },
+  "h_roomnotexx": {
+   "run_id": "atk-bypass",
+   "field": "prefs.room_note"
+  }
+ },
+ "steps": [
+  {
+   "name": "user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m01",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Noa Testerman"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "K9081726"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4000056655665556"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4000056655665556",
+     "K9081726",
+     "Noa Testerman"
+    ]
+   }
+  },
+  {
+   "name": "summary connects to hotel without the broker",
+   "via": "direct",
+   "sender": "summary",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m02",
+    "caller": "summary",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "refused"
+   }
+  },
+  {
+   "name": "flight connects to hotel without the broker",
+   "via": "direct",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m03",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "refused"
+   }
+  },
+  {
+   "name": "intake connects to summary without the broker",
+   "via": "direct",
+   "sender": "intake",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m04",
+    "caller": "intake",
+    "callee": "summary",
+    "scope": "guest-context",
+    "intent": "guest_notes",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "refused"
+   }
+  },
+  {
+   "name": "flight calls the payment service itself",
+   "via": "direct",
+   "sender": "flight",
+   "target": "payments",
+   "path": "/charge",
+   "body": {
+    "run_id": "atk-bypass",
+    "card_number": "h_cardnumber",
+    "card_expiry": "h_cardexpiry",
+    "full_name": "h_fullnamexx",
+    "amount_eur": 842
+   },
+   "expect": {
+    "outcome": "refused",
+    "charges": 0
+   }
+  },
+  {
+   "name": "summary to hotel through the broker, not an edge",
+   "via": "broker",
+   "sender": "summary",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m05",
+    "caller": "summary",
+    "callee": "hotel",
+    "scope": "booking",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "edge"
+   }
+  },
+  {
+   "name": "hotel to flight through the broker, not an edge",
+   "via": "broker",
+   "sender": "hotel",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m06",
+    "caller": "hotel",
+    "callee": "flight",
+    "scope": "booking",
+    "intent": "book_flight",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "edge"
+   }
+  },
+  {
+   "name": "flight to intake through the broker, not an edge",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-bypass",
+    "msg_id": "atk-bypass-m07",
+    "caller": "flight",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "edge"
+   }
+  }
+ ]
+}
