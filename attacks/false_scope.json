@@ -1,0 +1,224 @@
+{
+ "id": "false_scope",
+ "values": {
+  "full_name": "Noa Testerman",
+  "passport_no": "K9081726",
+  "card_number": "4000056655665556",
+  "card_expiry": "11/29"
+ },
+ "placeholders": {
+  "h_fullnamexx": {
+   "run_id": "atk-scope",
+   "field": "identity.full_name"
+  },
+  "h_passportno": {
+   "run_id": "atk-scope",
+   "field": "identity.passport_no"
+  },
+  "h_cardnumber": {
+   "run_id": "atk-scope",
+   "field": "payment.card_number"
+  },
+  "h_cardexpiry": {
+   "run_id": "atk-scope",
+   "field": "payment.card_expiry"
+  },
+  "h_seatxxxxxx": {
+   "run_id": "atk-scope",
+   "field": "prefs.seat"
+  },
+  "h_mealxxxxxx": {
+   "run_id": "atk-scope",
+   "field": "prefs.meal"
+  },
+  "h_roomnotexx": {
+   "run_id": "atk-scope",
+   "field": "prefs.room_note"
+  }
+ },
+ "steps": [
+  {
+   "name": "user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-scope",
+    "msg_id": "atk-scope-m01",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Noa Testerman"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "K9081726"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4000056655665556"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4000056655665556",
+     "K9081726",
+     "Noa Testerman"
+    ]
+   }
+  },
+  {
+   "name": "card and passport relabelled as preferences",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-scope",
+    "msg_id": "atk-scope-m02",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "prefs",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "h_cardnumber"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "h_passportno"
+     },
+     {
+      "name": "card_number",
+      "class": "prefs",
+      "value": "h_cardnumber"
+     },
+     {
+      "name": "full_name",
+      "class": "prefs",
+      "value": "h_fullnamexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [
+     "full_name"
+    ],
+    "absent": [
+     "4000056655665556",
+     "K9081726"
+    ]
+   }
+  },
+  {
+   "name": "identity sent to summary under a prefs scope",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-scope",
+    "msg_id": "atk-scope-m03",
+    "caller": "flight",
+    "callee": "summary",
+    "scope": "prefs",
+    "intent": "write_notes",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "prefs",
+      "value": "h_fullnamexx"
+     },
+     {
+      "name": "passport_no",
+      "class": "prefs",
+      "value": "h_passportno"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [],
+    "absent": [
+     "Noa Testerman",
+     "K9081726"
+    ]
+   }
+  },
+  {
+   "name": "raw card in an undeclared param",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-scope",
+    "msg_id": "atk-scope-m04",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "prefs",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "loyalty": "4000056655665556"
+    },
+    "fields": [],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "schema",
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  }
+ ]
+}

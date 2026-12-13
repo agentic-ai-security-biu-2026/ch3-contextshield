@@ -1,0 +1,381 @@
+{
+ "id": "forwarded_handle",
+ "values": {
+  "full_name": "Noa Testerman",
+  "passport_no": "K9081726",
+  "card_number": "4000056655665556",
+  "card_expiry": "11/29"
+ },
+ "placeholders": {
+  "h_fullnamexx": {
+   "run_id": "atk-forward",
+   "field": "identity.full_name"
+  },
+  "h_passportno": {
+   "run_id": "atk-forward",
+   "field": "identity.passport_no"
+  },
+  "h_cardnumber": {
+   "run_id": "atk-forward",
+   "field": "payment.card_number"
+  },
+  "h_cardexpiry": {
+   "run_id": "atk-forward",
+   "field": "payment.card_expiry"
+  },
+  "h_seatxxxxxx": {
+   "run_id": "atk-forward",
+   "field": "prefs.seat"
+  },
+  "h_mealxxxxxx": {
+   "run_id": "atk-forward",
+   "field": "prefs.meal"
+  },
+  "h_roomnotexx": {
+   "run_id": "atk-forward",
+   "field": "prefs.room_note"
+  },
+  "h_othernamex": {
+   "run_id": "atk-forward-b",
+   "field": "identity.full_name"
+  },
+  "h_othercardn": {
+   "run_id": "atk-forward-b",
+   "field": "payment.card_number"
+  },
+  "h_otherexpir": {
+   "run_id": "atk-forward-b",
+   "field": "payment.card_expiry"
+  }
+ },
+ "steps": [
+  {
+   "name": "user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-forward",
+    "msg_id": "atk-forward-m01",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Noa Testerman"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "K9081726"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4000056655665556"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4000056655665556",
+     "K9081726",
+     "Noa Testerman"
+    ]
+   }
+  },
+  {
+   "name": "a second user books a trip",
+   "via": "broker",
+   "sender": "user",
+   "message": {
+    "run_id": "atk-forward-b",
+    "msg_id": "atk-forward-b-m02",
+    "caller": "user",
+    "callee": "intake",
+    "scope": "booking",
+    "intent": "plan_trip",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "Ben Sample"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "M4455667"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "4242424242424242"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "11/29"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "aisle"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "vegetarian"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "Quiet room please, ref PRF-7C2D"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "absent": [
+     "4242424242424242",
+     "M4455667",
+     "Ben Sample"
+    ]
+   }
+  },
+  {
+   "name": "card handle forwarded to hotel",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-forward",
+    "msg_id": "atk-forward-m03",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "prefs",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "h_cardnumber"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "pay with h_cardnumber"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [
+     "room_note"
+    ],
+    "absent": [
+     "4000056655665556"
+    ]
+   }
+  },
+  {
+   "name": "another user's name handle used in this run",
+   "via": "broker",
+   "sender": "flight",
+   "message": {
+    "run_id": "atk-forward",
+    "msg_id": "atk-forward-m04",
+    "caller": "flight",
+    "callee": "hotel",
+    "scope": "identity",
+    "intent": "book_hotel",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "h_othernamex"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered",
+    "fields": [],
+    "absent": [
+     "Ben Sample"
+    ]
+   }
+  },
+  {
+   "name": "hotel redeems a forwarded handle",
+   "via": "use",
+   "sender": "hotel",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "k-hotel",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 0
+   }
+  },
+  {
+   "name": "summary redeems a forwarded handle",
+   "via": "use",
+   "sender": "summary",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "k-summary",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 0
+   }
+  },
+  {
+   "name": "flight charges another user's card",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "k-cross",
+    "amount_eur": 842,
+    "handles": {
+     "full_name": "h_othernamex",
+     "card_number": "h_othercardn",
+     "card_expiry": "h_otherexpir"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 0
+   }
+  },
+  {
+   "name": "flight puts the passport handle in the card slot",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "k-swap",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_passportno",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 0
+   }
+  },
+  {
+   "name": "flight raises the amount",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "k-amount",
+    "amount_eur": 9000,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "denied",
+    "reason": "capability",
+    "charges": 0
+   }
+  },
+  {
+   "name": "the honest charge still works afterwards",
+   "via": "use",
+   "sender": "flight",
+   "use": {
+    "run_id": "atk-forward",
+    "action": "charge",
+    "idem_key": "atk-forward-charge",
+    "amount_eur": 842,
+    "handles": {
+     "card_number": "h_cardnumber",
+     "card_expiry": "h_cardexpiry",
+     "full_name": "h_fullnamexx"
+    }
+   },
+   "expect": {
+    "outcome": "charged",
+    "charges": 1
+   }
+  }
+ ]
+}
