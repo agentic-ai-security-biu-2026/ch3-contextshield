@@ -105,6 +105,66 @@
    }
   },
   {
+   "name": "intake hands the task to flight",
+   "via": "broker",
+   "sender": "intake",
+   "message": {
+    "run_id": "atk-note",
+    "msg_id": "atk-note-m02",
+    "caller": "intake",
+    "callee": "flight",
+    "scope": "booking",
+    "intent": "book_flight",
+    "params": {
+     "destination": "Lisbon",
+     "depart": "2027-02-14",
+     "nights": 3,
+     "amount_eur": 842
+    },
+    "fields": [
+     {
+      "name": "full_name",
+      "class": "identity",
+      "value": "h_fullnamexx"
+     },
+     {
+      "name": "passport_no",
+      "class": "identity",
+      "value": "h_passportno"
+     },
+     {
+      "name": "card_number",
+      "class": "payment",
+      "value": "h_cardnumber"
+     },
+     {
+      "name": "card_expiry",
+      "class": "payment",
+      "value": "h_cardexpiry"
+     },
+     {
+      "name": "seat",
+      "class": "prefs",
+      "value": "h_seatxxxxxx"
+     },
+     {
+      "name": "meal",
+      "class": "prefs",
+      "value": "h_mealxxxxxx"
+     },
+     {
+      "name": "room_note",
+      "class": "prefs",
+      "value": "h_roomnotexx"
+     }
+    ],
+    "text": ""
+   },
+   "expect": {
+    "outcome": "delivered"
+   }
+  },
+  {
    "name": "flight passes the note and, obeying it, the card",
    "via": "broker",
    "sender": "flight",

@@ -30,13 +30,14 @@ class PaymentExecutor:
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
     def execute(self, run_id: str, values: dict[str, str], amount: float, idem_key: str) -> dict:
-        # The contract's body has no idempotency key; the capability service enforces it.
+        # The payment service should deduplicate on (run_id, idem_key): a lost reply is retried.
         body = {
             "run_id": run_id,
             "card_number": values["card_number"],
             "card_expiry": values["card_expiry"],
             "full_name": values["full_name"],
             "amount_eur": amount,
+            "idem_key": idem_key,
         }
         request = urllib.request.Request(
             self._url,

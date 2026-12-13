@@ -84,6 +84,21 @@ Only these edges exist: `user->intake`, `intake->flight`, `flight->summary`,
 (`destination` str, `depart` ISO date str, `nights` int, `amount_eur` number), whether
 `text` is allowed (and a length limit). Unknown keys deny the message.
 
+Intents: `plan_trip`, `book_flight`, `guest_notes`, `book_hotel`. Every edge takes any subset
+of the four params. A scanner hit on a request is redacted, not denied.
+
+## Broker integration (`shield/app.py`)
+
+- `Shield.send(caller, callee, message)`, `Shield.reply(requester, run_id, body)`,
+  `Shield.use(agent, body)`. `caller` and `agent` come from the bearer token, **never** from
+  the message.
+- `send` runs ingress only for `user -> intake` and mints capabilities afterwards.
+- A message is accepted only from an agent that has been handed that `run_id`, and a handle
+  only works inside its own run.
+- `run_id` matches `[A-Za-z0-9._-]{1,64}` without `..`; the audit log also refuses ids with
+  7 or more digits.
+- Vaulted text can contain handles (a card typed into a note). Agents get them unexpanded.
+
 ## USE
 
 Request, `POST /use` on the broker with the agent's bearer token:
@@ -102,7 +117,10 @@ not expired; not used. The same `idem_key` returns the same receipt without char
 again. A failed execution releases the capability for a retry with the same key.
 
 Payment service call (made by the executor only):
-`POST /charge {"run_id","card_number","card_expiry","full_name","amount_eur"}`.
+`POST /charge {"run_id","card_number","card_expiry","full_name","amount_eur","idem_key"}`.
+The payment service must deduplicate on `(run_id, idem_key)` (not done yet: needs the playground).
+`use()` raises `capability` for any failed check and `execution` when the charge fails; after
+`execution` the agent retries with the same key.
 
 ## Errors
 
@@ -134,5 +152,7 @@ tasks' values, not only the current `run_id`.
 ## Known limits (report, do not hide)
 
 Paraphrased preferences, values split across separate messages, encodings the scanner
-does not know, timing and size channels, colluding agents. The `run_id` comes from the
+does not know, timing and size channels, colluding agents. A card typed into a note is bound as
+`card_number`, so Flight could charge it instead of the declared card. With `DISABLE=vault`
+agents hold raw values, so before runs need the baseline's direct payment path. The `run_id` comes from the
 sender, so tasks must track which agents have taken part.

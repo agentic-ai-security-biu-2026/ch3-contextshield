@@ -361,7 +361,7 @@ def test_payment_call_matches_the_contract(payments, monkeypatch):
     world = World(PaymentExecutor(payments.url))
     request, values = world.task()
     assert world.service.use("flight", request) == {"status": "charged", "charge_id": "CH-0001"}
-    assert payments.bodies == [("/charge", {"run_id": "demo", "amount_eur": 842, **values})]
+    assert payments.bodies == [("/charge", {"run_id": "demo", "amount_eur": 842, "idem_key": request.idem_key, **values})]
 
 
 @pytest.mark.parametrize(

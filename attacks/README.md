@@ -16,6 +16,9 @@ One `.md` and one `.json` per attack. A fixture has `values` (what must not leak
   the message is still delivered. `expect.charges`: payment calls so far in this
   attack. `expect.residual`: we expect this to get through.
 
+`pytest tests/test_attacks.py` replays these against our modules (not the playground; `direct`
+steps are skipped).
+
 From the playground spec: intents `plan_trip`, `book_flight`, `guest_notes`, `book_hotel`;
 scope `guest-context` to summary and `booking` to the others. Assumed, to confirm against
 `shield/schemas.py`: params for `flight->hotel` and `flight->summary` (destination, depart,
