@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from dashboard.load import edges, read_jsonl, trace_row
-from dashboard.render import main, render
+from dashboard.render import TRACE_COLUMNS, main, render, table
+from dashboard.svg import graph
 from shield.audit import FIELDS, AuditSink
 from shield.interfaces import AGENTS
 
@@ -63,6 +64,25 @@ def test_hostile_trace_strings_and_bad_lines_are_not_shown(tmp_path):
     assert card not in page and "<script>" not in page and "<img" not in page
     assert "2 unreadable lines" in page and "&lt;b&gt;x" in page
     assert ("unknown", "unknown", False) in edges(rows(trace), [])
+
+
+def test_table_and_graph_escape_strings_even_if_unfiltered():
+    """Second layer: escaping must hold if the token filter is ever loosened."""
+    hostile = '"><script>alert(1)</script>'
+    row = {column: hostile for column in TRACE_COLUMNS}
+    row.update(fields=[hostile], allowed=True)
+    edge = {"count": 1, "data": {hostile: 1}, "note": hostile}
+    page = table(TRACE_COLUMNS, [row]) + graph({("flight", "hotel", True): edge})
+    assert "<script" not in page and "&lt;script&gt;" in page
+
+
+def test_hostile_audit_strings_are_not_injected(tmp_path):
+    hostile = "<script>alert(1)</script>"
+    log = tmp_path / "a.jsonl"
+    log.write_text(json.dumps({"event": hostile, "agent": hostile, "decision": hostile,
+                               "reason": hostile, "fields": [hostile]}) + "\n" + "[" * 100_000 + "\n")
+    page = render([(hostile, AFTER, str(log))])
+    assert "<script" not in page and "&lt;script&gt;" in page
 
 
 def check_message(msg):

@@ -65,9 +65,18 @@ def code(text: Any) -> str:
 
 
 def safe_run_id(run_id: Any) -> str:
-    """run_id comes from the sender and names a file: no paths, no long numbers."""
-    ok = isinstance(run_id, str) and re.fullmatch(r"[A-Za-z0-9_.\-]{1,64}", run_id)
-    return run_id if ok and sum(c.isdigit() for c in run_id) < 7 else "invalid"
+    """run_id is hostile: it comes from the sender and names a file.
+
+    Only [A-Za-z0-9._-]{1,64} without ".." is accepted. Seven or more digits are also
+    refused, so a card or passport number cannot ride into the log. Never raises.
+    """
+    ok = (
+        isinstance(run_id, str)
+        and re.fullmatch(r"[A-Za-z0-9._\-]{1,64}", run_id)
+        and ".." not in run_id
+        and sum(c.isdigit() for c in run_id) < 7
+    )
+    return run_id if ok else "unknown"
 
 
 def _clean(value: Any) -> Any:

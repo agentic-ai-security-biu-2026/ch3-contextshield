@@ -97,7 +97,7 @@ def test_no_value_or_value_hash_is_logged(tmp_path):
     for value in values:
         assert value not in written
     assert OMITTED in written
-    assert {p.name.split(".")[0] for p in tmp_path.iterdir()} == {"shield-demo", "shield-invalid"}
+    assert {p.name.split(".")[0] for p in tmp_path.iterdir()} == {"shield-demo", "shield-unknown"}
     # No hash of a value either: the only hashes are the chain's.
     for value in values:
         assert hashlib.sha256(value.encode()).hexdigest() not in written
@@ -113,6 +113,27 @@ def test_names_categories_handles_and_edges_are_kept(tmp_path):
     assert record["categories"] == ["identity", "payment"]
     for key in ("handle", "labels", "edge", "charge_id", "count"):
         assert record[key] == extra[key]
+
+
+@pytest.mark.parametrize("run_id", [
+    "../escape", "..", "a..b", "..\\escape", "/etc/passwd", "C:\\temp\\x", "sub/dir", "a:stream",
+    "x\n", "nul\x00", "%2e%2e%2f", "", "a" * 65, "\u0661", None, 7, ["demo"], {"a": 1},
+])
+def test_hostile_run_id_cannot_leave_the_directory(tmp_path, run_id):
+    directory = tmp_path / "traces"
+    sink = AuditSink(directory)
+    sink.write(run_id, "request", "flight", "deny", "schema")
+    assert sink.path(run_id) == directory / "shield-unknown.jsonl"
+    assert [p.name for p in tmp_path.iterdir()] == ["traces"]
+    assert sorted(p.name for p in directory.iterdir()) == [
+        "shield-unknown.jsonl", "shield-unknown.jsonl.head"]
+    assert json.loads(sink.path(run_id).read_text())["run_id"] == "unknown"
+    assert verify(sink.path(run_id)).ok
+
+
+@pytest.mark.parametrize("run_id", ["demo", "seed-42", "a.b_c-D", "a" * 64])
+def test_ordinary_run_id_is_kept(tmp_path, run_id):
+    assert AuditSink(tmp_path).path(run_id).name == f"shield-{run_id}.jsonl"
 
 
 def test_command_line_exit_code(tmp_path, capsys):

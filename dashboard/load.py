@@ -25,7 +25,7 @@ def read_jsonl(path: str | Path) -> tuple[list[dict], int]:
             continue
         try:
             record = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):  # agents control what gets logged
             record = None
         if isinstance(record, dict):
             records.append(record)
