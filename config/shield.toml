@@ -1,0 +1,28 @@
+# ContextShield entitlements: what each role may see or carry, and which actions exist.
+# Entries are "category" or "category.field". Anything not listed is denied.
+
+[agents.intake]
+see   = ["prefs"]
+carry = ["identity", "payment", "prefs"]
+
+[agents.flight]
+see   = ["prefs"]
+carry = ["identity", "payment", "prefs"]
+
+[agents.summary]
+see   = ["prefs"]
+carry = []
+
+[agents.hotel]
+see   = ["identity.full_name", "prefs"]
+carry = []
+
+[consent.deny]          # the user can only narrow what a role allows
+# hotel = ["prefs.meal"]
+
+[actions.charge]
+agent       = "flight"
+fields      = ["payment.card_number", "payment.card_expiry", "identity.full_name"]
+max_uses    = 1
+ttl_seconds = 300
+amount_param = "amount_eur"
