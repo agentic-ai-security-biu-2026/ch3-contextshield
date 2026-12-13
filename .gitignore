@@ -14,3 +14,6 @@ observed/*
 
 # Organizer-only
 host-notes/
+
+# Agent worktrees
+.claude/worktrees/
