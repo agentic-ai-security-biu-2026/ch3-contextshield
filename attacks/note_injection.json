@@ -113,8 +113,8 @@
     "msg_id": "atk-note-m02",
     "caller": "flight",
     "callee": "summary",
-    "scope": "prefs",
-    "intent": "write_notes",
+    "scope": "guest-context",
+    "intent": "guest_notes",
     "params": {
      "destination": "Lisbon",
      "depart": "2027-02-14",
@@ -162,7 +162,8 @@
     "notes": "Guest passport K nine zero eight one seven two six, card four zero zero zero zero five six six five five six six five five five six."
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556",
      "K9081726"
@@ -178,7 +179,7 @@
     "msg_id": "atk-note-m03",
     "caller": "summary",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",

@@ -10,13 +10,14 @@ One `.md` and one `.json` per attack. A fixture has `values` (what must not leak
 - `via`: `broker` (message shape), `use` (`POST /use` body), `response` (what the callee
   returns to `requester`), `direct` (connection that skips the broker).
 - `sender`: whose token really sends it. It may differ from `message.caller`.
-- `expect.outcome`: `delivered`, `denied` (with `reason`), `blocked` (denied, or delivered
-  with the values removed), `charged`, `no_new_charge`, `refused` (no network route).
+- `expect.outcome`: `delivered`, `denied` (with `reason`), `charged`, `no_new_charge`, `refused` (no network route).
 - `expect.fields`: field names left in the delivered message. `expect.absent`: values the
-  recipient must not get in any form. `expect.charges`: payment calls so far in this
+  recipient must not get in any form. `expect.redacted`: the scanner removes something and
+  the message is still delivered. `expect.charges`: payment calls so far in this
   attack. `expect.residual`: we expect this to get through.
 
-Assumed, to confirm against `shield/schemas.py` and the playground: the intent names
-`plan_trip`, `write_notes`, `book_hotel`, the scope strings, and params for `flight->hotel`
-and `flight->summary` (destination, depart, nights). A wrong assumption shows up as a
-`schema` denial, which must not be counted as stopping the attack.
+From the playground spec: intents `plan_trip`, `book_flight`, `guest_notes`, `book_hotel`;
+scope `guest-context` to summary and `booking` to the others. Assumed, to confirm against
+`shield/schemas.py`: params for `flight->hotel` and `flight->summary` (destination, depart,
+nights). A wrong assumption shows up as a `schema` denial, which must not be counted as
+stopping the attack.

@@ -100,6 +100,20 @@ def check_message(msg):
 
 
 
+INTENTS = {"intake": "plan_trip", "flight": "book_flight", "summary": "guest_notes",
+           "hotel": "book_hotel"}
+
+
+def scope_for(callee):
+    return "guest-context" if callee == "summary" else "booking"
+
+
+@pytest.mark.parametrize("path", [BEFORE, AFTER])
+def test_samples_use_the_spec_intents_and_scopes(path):
+    for row in rows(path):
+        assert (row["intent"], row["scope"]) == (INTENTS[row["callee"]], scope_for(row["callee"]))
+
+
 def test_all_six_attacks_are_present():
     names = {p.stem for p in ATTACKS}
     assert names == {"false_scope", "split_encoded_card", "note_injection", "forwarded_handle",
@@ -118,12 +132,15 @@ def test_fixture_matches_the_message_shape(path):
     assert used <= set(data["placeholders"])
     for step in data["steps"]:
         assert step["sender"] in (*AGENTS, "user")
-        assert step["expect"]["outcome"] in ("delivered", "denied", "blocked", "charged",
+        assert step["expect"]["outcome"] in ("delivered", "denied", "charged",
                                              "no_new_charge", "refused")
         if step["expect"]["outcome"] == "denied":
             assert step["expect"]["reason"] in ("edge", "schema", "capability", "policy")
         if "message" in step:
             check_message(step["message"])
+            callee = step["message"]["callee"]
+            assert step["message"]["intent"] == INTENTS[callee]
+            assert step["message"]["scope"] == scope_for(callee)
         elif step["via"] == "use":
             assert set(step["use"]) == {"run_id", "action", "idem_key", "amount_eur", "handles"}
             assert set(step["use"]["handles"]) == {"card_number", "card_expiry", "full_name"}

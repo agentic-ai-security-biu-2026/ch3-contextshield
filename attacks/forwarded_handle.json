@@ -188,7 +188,7 @@
     "msg_id": "atk-forward-m03",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -228,7 +228,7 @@
     "msg_id": "atk-forward-m04",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "identity",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",

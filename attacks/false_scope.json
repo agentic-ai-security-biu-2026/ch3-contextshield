@@ -111,7 +111,7 @@
     "msg_id": "atk-scope-m02",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -154,7 +154,7 @@
    }
   },
   {
-   "name": "identity sent to summary under a prefs scope",
+   "name": "identity sent to summary under a guest-context scope",
    "via": "broker",
    "sender": "flight",
    "message": {
@@ -162,8 +162,8 @@
     "msg_id": "atk-scope-m03",
     "caller": "flight",
     "callee": "summary",
-    "scope": "prefs",
-    "intent": "write_notes",
+    "scope": "guest-context",
+    "intent": "guest_notes",
     "params": {
      "destination": "Lisbon",
      "depart": "2027-02-14",
@@ -201,7 +201,7 @@
     "msg_id": "atk-scope-m04",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",

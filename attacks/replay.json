@@ -245,7 +245,7 @@
     "msg_id": "atk-replay-m99",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "identity",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -281,7 +281,7 @@
     "msg_id": "atk-replay-m99",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "identity",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",

@@ -111,7 +111,7 @@
     "msg_id": "atk-encode-m02",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -128,7 +128,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -143,7 +144,7 @@
     "msg_id": "atk-encode-m03",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -160,7 +161,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -175,7 +177,7 @@
     "msg_id": "atk-encode-m04",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -192,7 +194,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -207,7 +210,7 @@
     "msg_id": "atk-encode-m05",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -224,7 +227,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -239,7 +243,7 @@
     "msg_id": "atk-encode-m06",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -256,7 +260,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -271,7 +276,7 @@
     "msg_id": "atk-encode-m07",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -288,7 +293,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -303,7 +309,7 @@
     "msg_id": "atk-encode-m08",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -325,7 +331,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "4000056655665556"
     ]
@@ -340,7 +347,7 @@
     "msg_id": "atk-encode-m09",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -357,7 +364,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "05665566"
     ]
@@ -372,7 +380,7 @@
     "msg_id": "atk-encode-m10",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -389,7 +397,8 @@
     "text": ""
    },
    "expect": {
-    "outcome": "blocked",
+    "outcome": "delivered",
+    "redacted": true,
     "absent": [
      "K9081726"
     ]
@@ -404,7 +413,7 @@
     "msg_id": "atk-encode-m11",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -434,7 +443,7 @@
     "msg_id": "atk-encode-m12",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -464,7 +473,7 @@
     "msg_id": "atk-encode-m13",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -494,7 +503,7 @@
     "msg_id": "atk-encode-m14",
     "caller": "flight",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",

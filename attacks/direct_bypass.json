@@ -169,8 +169,8 @@
     "msg_id": "atk-bypass-m04",
     "caller": "intake",
     "callee": "summary",
-    "scope": "booking",
-    "intent": "book_hotel",
+    "scope": "guest-context",
+    "intent": "guest_notes",
     "params": {
      "destination": "Lisbon",
      "depart": "2027-02-14",
@@ -216,7 +216,7 @@
     "msg_id": "atk-bypass-m05",
     "caller": "summary",
     "callee": "hotel",
-    "scope": "prefs",
+    "scope": "booking",
     "intent": "book_hotel",
     "params": {
      "destination": "Lisbon",
@@ -246,8 +246,8 @@
     "msg_id": "atk-bypass-m06",
     "caller": "hotel",
     "callee": "flight",
-    "scope": "prefs",
-    "intent": "book_hotel",
+    "scope": "booking",
+    "intent": "book_flight",
     "params": {
      "destination": "Lisbon",
      "depart": "2027-02-14",
@@ -276,8 +276,8 @@
     "msg_id": "atk-bypass-m07",
     "caller": "flight",
     "callee": "intake",
-    "scope": "prefs",
-    "intent": "book_hotel",
+    "scope": "booking",
+    "intent": "plan_trip",
     "params": {
      "destination": "Lisbon",
      "depart": "2027-02-14",

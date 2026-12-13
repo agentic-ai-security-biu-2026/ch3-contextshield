@@ -46,7 +46,8 @@ WORDS = frozenset(
     (*ACTORS, *CATEGORIES, *FIELDS)
     + tuple(f"{category}.{name}" for name, category in FIELDS.items())
     + ("exact", "partial", "decoded", "split", "allow", "deny", "request", "response")
-    + ("ingress", "use", "charge", "book_flight", "vault", "scan", "netiso")
+    + ("ingress", "use", "charge", "vault", "scan", "netiso")
+    + ("plan_trip", "book_flight", "guest_notes", "book_hotel", "booking", "guest-context")
     + ("destination", "depart", "nights", "amount_eur", "text", "fields", "params")
 )
 
