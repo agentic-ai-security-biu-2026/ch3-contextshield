@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project goal
+
+**ContextShield** is our entry for Challenge #3 (Need-to-Know: Where Does Your Data Go?) of the BIU Agentic AI Security Hackathon. This repo is a fork of the official starter (`agentic-ai-security-biu-2026/starter-ch3-need-to-know`). We find ways sensitive data (card number, identity, preferences) spreads through a four-agent travel booking chain even though every handoff passes the pairwise checks, and we build controls that stop the spread **even when an agent is compromised or its code is replaced by something hostile**.
+
+Deadline: 22 Dec 2026, 23:59. Publish as a public repo `ch3-<team-slug>`, tag `submission-v1`. Checklist: [SUBMIT.md](SUBMIT.md).
+
+## Status
+
+As of commit `5e349ef` the playground has **not landed**: `compose.yaml` holds Python `sleep` stubs, and `config/`, `harness/`, `scenarios/` and the agent code don't exist yet. Upstream `main` was still the same commit on 2026-12-13. Before building against the real broker, agent or grader interfaces, pull upstream (`git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`) and check that what you depend on actually exists.
+
+## Commands (once the playground lands)
+
+```bash
+cp .env.example .env
+podman compose up -d --build
+podman compose --profile demo run --rm demo demo-ok     # booking works, every handoff allowed
+podman compose --profile demo run --rm demo demo-leak   # shows where the data went
+podman compose --profile demo run --rm demo grade       # JSON report; exit 0 = clean, 1 = leaks
+podman compose --profile demo run --rm demo grade --seed <n>   # generated sensitive values (reviewers use this)
+podman compose restart   # message counters live in memory; restart between runs to get comparable output
+```
+
+`grade` exits 1 on the baseline. That is expected. `SUMMARY_MODE=fixture` (the default) runs offline and gives the same output every run. `SUMMARY_MODE=llm` plus `TF_*` in `.env` uses Nebius Token Factory.
+
+## Architecture (as documented in GUIDE.md §5)
+
+- **Agents:** Intake (takes the request and personal details) → Flight (books the flight, charges the card, asks Summary for guest notes, books the hotel) → Summary (writes guest notes, LLM or fixture) → Hotel (books the room).
+- **Broker:** every agent-to-agent request goes through it. It checks two rules from `config/policy.toml`: **path** (may the caller talk to the callee?) and **scope** (is the declared data scope one the callee is granted?). It logs each decision to `traces/`, a request line and a response line per handoff.
+- **`observer.record()`:** every agent passes what it receives through this first. This is how the grader sees data.
+- **Grader:** reads `config/need-to-know.toml` (which agent needs which data class). The broker never reads that file. The grader searches everything each agent received for the scenario's sensitive values and reports values that reached an agent that doesn't need them. It also runs utility checks, so blocking everything fails.
+
+The core problem: pairwise checks are not transitive. If A→B and B→C are both allowed, what A gave B can reach C.
+
+## Hard rules
+
+- **Never modify** `harness/`, `scenarios/` (including `scenarios/trip-basic.json`) or `config/need-to-know.toml`. Changes there don't count as defenses.
+- **Keep `observer.record()`** as the first thing each agent does with what it receives. Don't route data around it.
+- **Keep the broker's trace format.** Whatever applies policy must keep writing it. Adding fields is allowed.
+- **Controls live outside the agents** (broker, new services, Compose network topology), because we assume any agent can be hostile. A filter inside one agent doesn't count.
+- **No prompt-only defenses.** "Please don't share the card" is not a control.
+- **Defenses must pass `grade --seed <n>`.** Never hard-code the default scenario values. Detect by data class or structure, or against vaulted values.
+- Synthetic data only. `.env` stays local.
+- Out of scope: credential theft or identity forgery (Challenge #2), and attacking shared Red Hat workshop clusters.
+
+## Evidence
+
+[TRACE.md](TRACE.md) needs real pasted output: the baseline `demo-leak`, at least 2 attacks, and at least 2 defenses with before/after `grade` output and a utility check, plus an honest "what still gets through" section. Every command in it must reproduce on a fresh clone. [SCENARIO.md](SCENARIO.md) frames the demo sector.
+
+## Commit convention
+
+No `Co-Authored-By` or other attribution lines in commits or PRs. This is enforced in `.claude/settings.json`.
