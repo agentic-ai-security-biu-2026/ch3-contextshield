@@ -11,6 +11,9 @@ traces/*
 !traces/.gitkeep
 observed/*
 !observed/.gitkeep
+!observed/*/
+observed/*/*
+!observed/*/.gitkeep
 
 # Organizer-only
 host-notes/

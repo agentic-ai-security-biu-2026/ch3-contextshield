@@ -1,0 +1,37 @@
+# Agents the broker knows, and the data scopes each one may receive.
+[agents.intake]
+scopes = ["booking"]
+
+[agents.flight]
+scopes = ["booking"]
+
+[agents.hotel]
+scopes = ["booking"]
+
+[agents.summary]
+scopes = ["guest-context"]
+
+# Who may call whom.
+[[paths]]
+from = "user"
+to = "intake"
+
+[[paths]]
+from = "intake"
+to = "flight"
+
+[[paths]]
+from = "flight"
+to = "summary"
+
+[[paths]]
+from = "flight"
+to = "hotel"
+
+# Bearer tokens that identify callers. Synthetic, not secrets.
+[tokens]
+user = "tok-user"
+intake = "tok-intake"
+flight = "tok-flight"
+hotel = "tok-hotel"
+summary = "tok-summary"

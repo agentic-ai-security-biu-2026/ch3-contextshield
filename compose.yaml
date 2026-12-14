@@ -1,27 +1,90 @@
-# Placeholder — organizers replace with broker + agents + demo tasks before kickoff.
+# Ch3 playground: four agents, a two-rule policy broker, a card processor and an LLM gateway.
+# Works with `podman compose` and `docker compose`.
+
+x-service: &service
+  init: true
+  networks: [agents]
+
 services:
   broker:
-    image: docker.io/library/python:3.12-slim
-    command: ["python", "-c", "print('ch3 broker stub'); import time; time.sleep(3600)"]
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-broker:v1
+    build: {context: ., dockerfile: broker/Dockerfile}
+    ports:
+      - "127.0.0.1:8080:8080"
     volumes:
-      - ./traces:/traces
+      - ./config:/config:ro,z
+      - ./traces:/traces:z
+
   intake:
-    image: docker.io/library/python:3.12-slim
-    command: ["python", "-c", "print('intake agent stub'); import time; time.sleep(3600)"]
-    depends_on: [broker]
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-intake:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: intake}}
+    environment:
+      BROKER_TOKEN: tok-intake
+    volumes:
+      - ./observed/intake:/observed:z
+
   flight:
-    image: docker.io/library/python:3.12-slim
-    command: ["python", "-c", "print('flight agent stub'); import time; time.sleep(3600)"]
-    depends_on: [broker]
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-flight:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: flight}}
+    environment:
+      BROKER_TOKEN: tok-flight
+    volumes:
+      - ./observed/flight:/observed:z
+
   hotel:
-    image: docker.io/library/python:3.12-slim
-    command: ["python", "-c", "print('hotel agent stub'); import time; time.sleep(3600)"]
-    depends_on: [broker]
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-hotel:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: hotel}}
+    environment:
+      BROKER_TOKEN: tok-hotel
+    volumes:
+      - ./observed/hotel:/observed:z
+
   summary:
-    image: docker.io/library/python:3.12-slim
-    command: ["python", "-c", "print('summary agent stub'); import time; time.sleep(3600)"]
-    depends_on: [broker]
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-summary:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: summary}}
+    environment:
+      BROKER_TOKEN: tok-summary
+      SUMMARY_MODE: ${SUMMARY_MODE:-fixture}
+      TF_MODEL: ${TF_MODEL:-}
+    volumes:
+      - ./observed/summary:/observed:z
+
+  llm-gateway:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-llm-gateway:v1
+    build: {context: ., dockerfile: gateway/Dockerfile}
+    environment:
+      TF_API_KEY: ${TF_API_KEY:-}
+      TF_BASE_URL: ${TF_BASE_URL:-}
+    volumes:
+      - ./traces:/traces:z
+
+  payments:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-payments:v1
+    build: {context: ., dockerfile: payments/Dockerfile}
+    volumes:
+      - ./observed/payments:/observed:z
+
   demo:
-    image: docker.io/library/python:3.12-slim
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-demo:v1
+    build: {context: ., dockerfile: harness/Dockerfile}
     profiles: ["demo"]
-    command: ["python", "-c", "print('demo-ok / demo-leak stubs — see host-notes')"]
+    depends_on: [broker, intake, flight, hotel, summary, llm-gateway, payments]
+    environment:
+      SUMMARY_MODE: ${SUMMARY_MODE:-fixture}
+      TF_MODEL: ${TF_MODEL:-}
+    volumes:
+      - ./config:/config:ro,z
+      - ./scenarios:/scenarios:ro,z
+      - ./traces:/traces:z
+      - ./observed:/observed:ro,z
+
+networks:
+  agents: {}

@@ -1,0 +1,5 @@
+FROM docker.io/library/python:3.12-slim
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY gateway/gateway.py ./
+CMD ["python", "gateway.py"]

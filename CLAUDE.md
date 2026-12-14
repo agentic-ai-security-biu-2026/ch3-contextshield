@@ -10,7 +10,9 @@ Deadline: 22 Dec 2026, 23:59. Publish as a public repo `ch3-<team-slug>`, tag `s
 
 ## Status
 
-As of commit `5e349ef` the playground has **not landed**: `compose.yaml` holds Python `sleep` stubs, and `config/`, `harness/`, `scenarios/` and the agent code don't exist yet. Upstream `main` was still the same commit on 2026-12-13. Before building against the real broker, agent or grader interfaces, pull upstream (`git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`) and check that what you depend on actually exists.
+On 2026-12-14 upstream `main` (`ab5cea0`) still had **no playground code**, only its build spec (`host-notes/PLAYGROUND-SPEC.md`). We built the baseline from that spec: `broker/`, `agents/`, `gateway/`, `payments/`, `harness/`, `scenarios/`, `config/`, `compose.yaml`. `shield/` is **not wired into it yet**.
+
+If upstream ships its own playground, take theirs for everything listed above and re-check our controls against it. Check with `git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`.
 
 ## Our code and tests
 
@@ -23,9 +25,9 @@ python -m pytest tests/test_vault.py -k card   # one test
 
 Push only to the `private` remote. `origin` is a **public** fork: never push there.
 
-Do not build a stand-in playground. Work that needs the real one (broker wiring, agent changes, network isolation, `grade`, `TRACE.md`) waits for it.
+The baseline stays as the spec describes it (no defenses in it, no leak or defense hints in the code of `broker`, `agents`, `gateway`, `payments`). Capture baseline `grade` output before wiring `shield/` in.
 
-## From the unmerged playground spec (PR #2, may change)
+## From the playground spec
 
 - The harness calls the broker (`user -> intake`), so ingress runs inside the broker.
 - Flight calls a mock `payments` service directly with the raw card; a `llm-gateway` holds the model token.
@@ -34,10 +36,12 @@ Do not build a stand-in playground. Work that needs the real one (broker wiring,
 - Summary needs preferences only; Hotel identity and preferences. The grader catches digits written as words and values split across fields.
 - Expected baseline: 3 leak pairs, 5 findings, utility passes.
 
-## Commands (once the playground lands)
+## Commands
+
+Verified with Docker; Podman not tried yet.
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # only if there is no .env yet
 podman compose up -d --build
 podman compose --profile demo run --rm demo demo-ok     # booking works, every handoff allowed
 podman compose --profile demo run --rm demo demo-leak   # shows where the data went
