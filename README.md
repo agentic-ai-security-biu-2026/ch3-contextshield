@@ -18,6 +18,7 @@ Every agent-to-agent handoff in the starter's four-agent travel-booking chain pa
 | [docs/evidence/](docs/evidence/) | Raw saved command output backing `TRACE.md` |
 | [GUIDE.md](GUIDE.md) | The organizers' original challenge rules and grading |
 | [SUBMIT.md](SUBMIT.md) | Submission checklist |
+| [TASKS.md](TASKS.md) | What's left before submission, and who needs to do it |
 
 ## Result
 
