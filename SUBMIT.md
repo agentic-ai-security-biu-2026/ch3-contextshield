@@ -11,7 +11,7 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 
 ## README
 
-- [ ] Team name + member names (and GitHub usernames) — *placeholder in README.md, needs real names*
+- [x] Team name + member names — ContextShield: Nimrod Netzer, Elchanan Wasserman, Jacob Wainestein. *TODO: Elchanan's and Jacob's GitHub handles still needed in README.md*
 - [x] Challenge#3 — Need-to-Know: Where Does Your Data Go?
 - [ ] **Demo link** (slides **or** ≤5–7 min recording) — reachable without asking you — *not recorded yet*
 - [x] How to run / pointer to `GUIDE.md`
