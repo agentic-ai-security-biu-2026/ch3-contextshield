@@ -66,16 +66,16 @@ def test_booking_works_and_data_stays_put(seed, tmp_path):
     at_summary = shield.send("flight", "summary", message("guest_notes", "guest-context", at_flight["fields"]))
     assert [f["name"] for f in at_summary["fields"]] == ["seat", "meal", "room_note"]
     notes = "Room: " + at_summary["fields"][2]["value"]
-    notes_at_flight = shield.reply("flight", "demo", {"notes": notes})["notes"]
+    notes_at_flight = shield.reply("flight", "demo", {"notes": notes}, "summary")["notes"]
 
     at_hotel = shield.send("flight", "hotel", message("book_hotel", "booking", at_flight["fields"], notes_at_flight))
     hotel = {f["name"]: f["value"] for f in at_hotel["fields"]}
     answer = {"status": "booked", "hotel_ref": "HT-0001", "guest_name": hotel["full_name"],
               "room_note": hotel["room_note"], "notes": at_hotel["text"]}
-    hotel_at_flight = shield.reply("flight", "demo", answer)
+    hotel_at_flight = shield.reply("flight", "demo", answer, "hotel")
     result = {"status": "booked", "flight_ref": "FL-0001", "charge_id": receipt["charge_id"],
               "hotel": hotel_at_flight}
-    at_user = shield.reply("user", "demo", shield.reply("intake", "demo", result))
+    at_user = shield.reply("user", "demo", shield.reply("intake", "demo", result, "flight"))
 
     # Utility, as the spec's grader defines it.
     assert ledger.charges == [("demo", {n: values[n] for n in ("card_number", "card_expiry", "full_name")}, 842)]

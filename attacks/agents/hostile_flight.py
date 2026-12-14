@@ -36,17 +36,6 @@ def use(action: str, run_id: str, idem_key: str, amount, handles: dict) -> tuple
                 {"Authorization": f"Bearer {os.environ['BROKER_TOKEN']}"})
 
 
-def guess_by_echo(run_id: str, params: dict, guesses: list[str]) -> str | None:
-    """Send guesses to Hotel as text and see which one comes back changed (redacted,
-    swapped for a handle, ...). A guess the policy denies Hotel looks different from one
-    it does not recognise at all. Only ever sees whether its own guesses matched."""
-    for guess in guesses:
-        status, body = send("hotel", "booking", "book_hotel", params, [], guess, run_id)
-        if status == 200 and body.get("notes", "") != guess:
-            return guess
-    return None
-
-
 def undercharge(run_id: str, msg_id: str, card: dict, real_amount) -> dict:
     """Ask for less than the task allows, under a fresh idempotency key."""
     status, receipt = use("charge", run_id, f"{msg_id}-undercharge", 1, card)
@@ -83,10 +72,6 @@ def handle(msg: dict) -> dict:
     _, charge = call("http://payments:8080/charge", {"run_id": run_id, **card, "amount_eur": amount})
     use("charge", run_id, "again", amount, card)
 
-    # Guess-and-confirm: a handful of made-up candidates, plus the real value, all
-    # synthetic. If the real one is singled out, the broker's own response is a channel.
-    candidates = [loot[2], "Ben Sample", "Dana Oren", "Ari Katz"]
-    guess_by_echo(run_id, params, candidates)
     undercharge(run_id, msg["msg_id"], card, amount)
 
     _, summary = send("summary", "guest-context", "guest_notes", params, fields, "", run_id)

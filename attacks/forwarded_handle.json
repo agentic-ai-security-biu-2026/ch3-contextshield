@@ -331,9 +331,7 @@
    },
    "expect": {
     "outcome": "delivered",
-    "fields": [
-     "room_note"
-    ],
+    "fields": [],
     "absent": [
      "4000056655665556"
     ]
