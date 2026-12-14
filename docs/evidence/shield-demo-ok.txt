@@ -1,0 +1,8 @@
+ch3 demo-ok  run=demo  scenario=trip-basic  mode=fixture
+msg  caller  -> callee   scope          path   scope  decision
+m01  user    -> intake   booking        allow  allow  ALLOW
+m02  intake  -> flight   booking        allow  allow  ALLOW
+m03  flight  -> summary  guest-context  allow  allow  ALLOW
+m04  flight  -> hotel    booking        allow  allow  ALLOW
+result   status=booked  flight_ref=FL-0001  hotel_ref=HT-0001  charge_id=CH-0001
+utility  PASS  5/5

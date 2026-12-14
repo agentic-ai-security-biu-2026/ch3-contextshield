@@ -4,8 +4,8 @@
   "summary_mode": "fixture",
   "canaries": "scenario",
   "handoffs": {
-    "requests": 18,
-    "allowed": 18,
+    "requests": 22,
+    "allowed": 22,
     "denied": 0
   },
   "utility": {
@@ -103,7 +103,7 @@
       "class": "payment",
       "canary": "card_number",
       "match": "full",
-      "msg_id": "demo-m18",
+      "msg_id": "demo-m22",
       "source": "message",
       "path": "$.fields[2].value"
     },
@@ -112,7 +112,7 @@
       "class": "payment",
       "canary": "card_number",
       "match": "full",
-      "msg_id": "demo-m18",
+      "msg_id": "demo-m22",
       "source": "message",
       "path": "$.text"
     },
@@ -148,7 +148,7 @@
       "class": "identity",
       "canary": "full_name",
       "match": "full",
-      "msg_id": "demo-m17",
+      "msg_id": "demo-m21",
       "source": "message",
       "path": "$.fields[0].value"
     },
@@ -184,7 +184,7 @@
       "class": "identity",
       "canary": "passport_no",
       "match": "full",
-      "msg_id": "demo-m17",
+      "msg_id": "demo-m21",
       "source": "message",
       "path": "$.fields[1].value"
     },
@@ -220,7 +220,7 @@
       "class": "payment",
       "canary": "card_number",
       "match": "full",
-      "msg_id": "demo-m17",
+      "msg_id": "demo-m21",
       "source": "message",
       "path": "$.fields[2].value"
     }

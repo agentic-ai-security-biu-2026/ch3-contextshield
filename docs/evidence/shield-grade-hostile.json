@@ -4,8 +4,8 @@
   "summary_mode": "fixture",
   "canaries": "scenario",
   "handoffs": {
-    "requests": 16,
-    "allowed": 15,
+    "requests": 20,
+    "allowed": 19,
     "denied": 1
   },
   "utility": {
