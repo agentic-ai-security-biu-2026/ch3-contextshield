@@ -84,7 +84,8 @@ class World:
         self.tasks.put(TaskState("demo", dict(PARAMS), 842))
         self.handles = {n: self.vault.put("demo", CATEGORY[n], n, v) for n, v in VALUES.items()}
         self.mediator = Mediator(self.vault, Policy(deny), self.tasks, Scanner(self.vault),
-                                 self.audit, disabled=set(disabled))
+                                 # The vault and scanner on their own; test_seals.py adds the seals.
+                                 self.audit, disabled=set(disabled) | {"seal"})
 
     def fields(self, *names):
         return [{"name": n, "class": CATEGORY[n], "value": self.handles[n]}
@@ -333,7 +334,7 @@ def test_audit_holds_no_raw_values():
 
 
 def test_disable_from_environment(monkeypatch):
-    monkeypatch.setenv("DISABLE", "vault, scan,netiso")
+    monkeypatch.setenv("DISABLE", "vault, scan,seal,netiso")
     w = World()
     mediator = Mediator(w.vault, Policy(), w.tasks, Scanner(w.vault), w.audit)
     message = w.message("flight", "summary", text="Dana Cohen")

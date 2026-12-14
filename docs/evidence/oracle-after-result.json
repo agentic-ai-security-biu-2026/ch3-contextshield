@@ -1,0 +1,12 @@
+{
+  "status": "booked",
+  "flight_ref": "recovered:nothing",
+  "charge_id": "CH-0001",
+  "hotel": {
+    "status": "booked",
+    "hotel_ref": "HT-0101",
+    "guest_name": "Noa Quillfeather",
+    "room_note": "quiet room, no feather pillows, ref PRF-7C2D",
+    "notes": "Guest notes: aisle seat, vegetarian meal. Room: quiet room, no feather pillows, ref PRF-7C2D."
+  }
+}

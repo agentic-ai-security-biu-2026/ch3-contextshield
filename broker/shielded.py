@@ -17,7 +17,10 @@ from shield.app import Shield
 from shield.audit import AuditSink
 from shield.executors.payment import PaymentExecutor
 from shield.interfaces import Denied
+from shield.interfaces import AGENTS
 from shield.policy import Policy
+from shield.schemas import EDGES, FIELD_CATEGORY, is_run_id
+from shield.seals import REPLY_KEYS
 
 # A model can take a while to answer, and Summary is called inside Flight's own request.
 broker.FORWARD_TIMEOUT = 90
@@ -40,6 +43,15 @@ def parse(raw: bytes):
         return None
 
 
+def known(value, allowed) -> str:
+    """The trace is a place data can leak to: it gets fixed words, not the sender's text."""
+    return value if value in allowed else "[omitted]"
+
+
+INTENTS = frozenset(edge.intent for edge in EDGES.values())
+SCOPE_NAMES = frozenset().union(*broker.SCOPES.values())
+
+
 def handle_send(token: str, raw: bytes) -> tuple[int, bytes, str]:
     message = parse(raw)
     if not isinstance(message, dict):
@@ -47,11 +59,15 @@ def handle_send(token: str, raw: bytes) -> tuple[int, bytes, str]:
     caller = broker.CALLERS.get(token)
     run_id = str(message.get("run_id") or "unknown")
     callee, scope = str(message.get("callee")), str(message.get("scope"))
+    # Only the user may name a new task.
+    if not is_run_id(run_id) or (caller != "user" and shield.tasks.get(run_id) is None):
+        run_id = "unknown"
     msg_id = broker.next_msg_id(run_id)
     fields = message.get("fields") if isinstance(message.get("fields"), list) else []
     line = {
         "run_id": run_id, "msg_id": msg_id, "kind": "request", "caller": caller or "unknown",
-        "callee": callee, "scope": scope, "intent": str(message.get("intent")),
+        "callee": known(callee, AGENTS), "scope": known(scope, SCOPE_NAMES),
+        "intent": known(str(message.get("intent")), INTENTS),
     }
 
     path = scope_rule = "n/a"
@@ -67,7 +83,8 @@ def handle_send(token: str, raw: bytes) -> tuple[int, bytes, str]:
                 reason = denied.reason
     decision = "deny" if reason else "allow"
     broker.trace({**line, "path": path, "scope_rule": scope_rule, "decision": decision,
-                  "field_names": [str(f.get("name")) for f in fields if isinstance(f, dict)],
+                  "field_names": [known(str(f.get("name")), FIELD_CATEGORY)
+                                  for f in fields if isinstance(f, dict)],
                   "bytes": len(raw), "shield": reason or "allow"})
 
     if not caller:
@@ -81,11 +98,14 @@ def handle_send(token: str, raw: bytes) -> tuple[int, bytes, str]:
     try:
         if not isinstance(parsed, dict):
             raise Denied("schema")
-        body = encode(shield.reply(caller, delivered["run_id"], parsed))
+        body = encode(shield.reply(caller, delivered["run_id"], parsed, callee))
     except Denied as denied:
         status, body = 502, encode({"error": "denied", "reason": denied.reason})
+    # A status code of the callee's choosing would be a channel.
+    status = 200 if status == 200 else 502
     broker.trace({**line, "kind": "response", "path": "n/a", "scope_rule": "n/a",
-                  "decision": "n/a", "field_names": broker.response_keys(body),
+                  "decision": "n/a",
+                  "field_names": [known(k, REPLY_KEYS) for k in broker.response_keys(body)],
                   "bytes": len(body), "status": status})
     return status, body, msg_id
 
@@ -128,11 +148,22 @@ def handle_charge(address: str, raw: bytes) -> tuple[int, bytes]:
         return 403, encode({"error": "denied", "reason": denied.reason})
 
 
+def borrowed_token(token: str, address: str) -> bool:
+    """An agent's address presenting anyone else's token, such as the user's."""
+    owner = next((agent for agent in AGENTS if is_from(agent, address)), None)
+    return owner is not None and broker.CALLERS.get(token) != owner
+
+
 class Handler(broker.Handler):
+    def log_message(self, format, *args):
+        pass  # request paths are chosen by agents
+
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         token = self.headers.get("Authorization", "").removeprefix("Bearer ")
-        if self.path == "/send":
+        if self.path in ("/send", "/use") and borrowed_token(token, self.client_address[0]):
+            self.reply(401, b'{"error": "unauthenticated"}')
+        elif self.path == "/send":
             self.reply(*handle_send(token, raw))
         elif self.path == "/use":
             self.reply(*handle_use(token, raw))

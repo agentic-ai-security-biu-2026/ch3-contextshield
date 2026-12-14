@@ -47,9 +47,9 @@ class Shield:
         self.capabilities.mint(self.tasks.get(delivered["run_id"]))
         return delivered
 
-    def reply(self, requester: str, run_id: str, body: Any) -> Any:
+    def reply(self, requester: str, run_id: str, body: Any, author: str = "") -> Any:
         """Return what the original caller may receive of the callee's answer."""
-        return self.mediator.response(requester, run_id, body)
+        return self.mediator.response(requester, run_id, body, author)
 
     def capabilities_agent(self, action: str) -> str:
         """The one agent policy lets use this action."""

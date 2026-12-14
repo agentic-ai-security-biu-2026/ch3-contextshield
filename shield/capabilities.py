@@ -38,7 +38,7 @@ IDEM_KEY = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 class _Capability:
     run_id: str
     rule: ActionRule
-    max_amount: float
+    amount: float  # the price of the task
     issued_at: float
     state: str = ISSUED
     bound: tuple | None = None  # (idem_key, amount, handles) of the first execution
@@ -151,8 +151,9 @@ class Capabilities:
         amount = request.amount
         if isinstance(amount, bool) or not isinstance(amount, (int, float)):
             raise _Refused("amount")
-        # NaN fails the comparison, and a finite maximum rules out infinity.
-        if not (math.isfinite(cap.max_amount) and 0 < amount <= cap.max_amount):
+        # Exactly the task's price: a lower charge would use up the capability and lose money.
+        # NaN equals nothing, and a finite price rules out infinity.
+        if not (math.isfinite(cap.amount) and 0 < amount == cap.amount):
             raise _Refused("amount")
         return values
 

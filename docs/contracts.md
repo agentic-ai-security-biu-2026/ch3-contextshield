@@ -9,6 +9,11 @@ Sensitive values go into the vault before any agent sees them. Agents hold opaqu
 handles. Raw values reach an agent only if policy says it may see them, and reach the
 payment service only through a capability. Every control runs outside the agents.
 
+**Agents move data, they do not write or read it.** Scanning alone is not enough: an agent
+that can send its own text and see what was removed can guess a value one piece at a time.
+`attacks/agents/oracle_flight.py` recovered the whole card that way, with every handoff
+allowed.
+
 ## Message shape (from the playground spec)
 
 ```json
@@ -40,9 +45,16 @@ payment service only through a capability. Every control runs outside the agents
    raw value; else if the callee *carries* it, keep the handle; else drop the entry.
    An entry whose `name` differs from the handle's field is dropped. Handles anywhere
    else stay as handles. All strings and keys are then scanned.
-3. **Response**: the baseline has no rule here; we do. Known values the original caller may
-   not see become its handle (if it carries it) or `[removed]`. When the caller is `user`,
-   handles are turned back into values.
+   An agent's request may hold only this task's handles, sealed references, and what the user
+   wrote (delivered in the user's spelling, one entry per field name). `text` must be exactly
+   one of those, else it becomes `[removed]`. A parameter that differs from the user's is
+   dropped. An agent may repeat a sensitive value only if it is entitled to see it.
+3. **Response**: the baseline has no rule here; we do. It is scanned for the original caller,
+   then an agent gets only known keys, a few fixed words (`booked`, `failed`, ...) and a
+   sealed reference `s_...` for every other string (`shield/seals.py`). A reference opens
+   only in its own task, and only for a recipient cleared for everything its author could
+   see: what Hotel wrote cannot reach Summary. The status code is 200 or 502. When the
+   caller is `user`, references and handles are turned back into values.
 4. **USE**: the agent asks the broker; only the trusted plane calls the payment service.
 
 ## Entitlements (`config/shield.toml`, owned by agent B)
@@ -89,7 +101,7 @@ of the four params. A scanner hit on a request is redacted, not denied.
 
 ## Broker integration (`shield/app.py`)
 
-- `Shield.send(caller, callee, message)`, `Shield.reply(requester, run_id, body)`,
+- `Shield.send(caller, callee, message)`, `Shield.reply(requester, run_id, body, author)`,
   `Shield.use(agent, body)`. `caller` and `agent` come from the bearer token, **never** from
   the message.
 - `send` runs ingress only for `user -> intake` and mints capabilities afterwards.
@@ -97,6 +109,9 @@ of the four params. A scanner hit on a request is redacted, not denied.
   only works inside its own run.
 - `run_id` matches `[A-Za-z0-9._-]{1,64}` without `..`; the audit log also refuses ids with
   7 or more digits.
+- A request from an agent's network address must carry that agent's own token.
+- The broker trace gets fixed words only: unknown names, scopes, intents and run ids are
+  written as `[omitted]`.
 - Vaulted text can contain handles (a card typed into a note). Agents get them unexpanded.
 
 ## USE
@@ -112,7 +127,7 @@ Success: `{"status": "charged", "charge_id": "CH-0001"}`. Nothing else is return
 
 The agent never holds a capability id. `mint()` runs at ingress; `use()` finds the
 capability for `(run_id, action)` and checks: caller is the bound agent; each handle
-belongs to this run and matches its field; `amount_eur` is at most the task's amount;
+belongs to this run and matches its field; `amount_eur` is exactly the task's amount;
 not expired; not used. The same `idem_key` returns the same receipt without charging
 again. A failed execution releases the capability for a retry with the same key.
 
@@ -153,12 +168,22 @@ tasks' values, not only the current `run_id`.
 
 ## Toggle
 
-`DISABLE=vault,scan,netiso` switches layers off for before/after runs.
+`DISABLE=vault,scan,seal` switches layers off for before/after runs. `seal` covers both the
+sealed replies and the rule on what agents may send.
 
 ## Known limits (report, do not hide)
 
-Paraphrased preferences, values split across separate messages, encodings the scanner
-does not know, timing and size channels, colluding agents. A card typed into a note is bound as
-`card_number`, so Flight could charge it instead of the declared card. With `DISABLE=vault`
-agents hold raw values, so before runs need the baseline's direct payment path. The `run_id` comes from the
-sender, so tasks must track which agents have taken part.
+- **Two hostile agents together.** A hostile Summary can write guesses into its notes, and a
+  hostile Hotel can see which were removed. Neither can answer the other within the task, so
+  we expect only a few digits per booking. Not tested.
+- **A few bits.** A callee still chooses `booked` or `failed` and which known keys it sends;
+  a caller chooses which of the allowed strings to pass on.
+- **Less freedom for agents.** An agent cannot rephrase a request in its own words; new text
+  exists only in answers. A chain that needs an agent to compose requests needs another rule.
+- Timing and size channels. Encodings the scanner does not know, in answers that reach a
+  cleared agent.
+- A card typed into a note is bound as `card_number`, so Flight could charge it instead of
+  the declared card.
+- With `DISABLE=vault` agents hold raw values, so before runs need the baseline's direct
+  payment path.
+- The `run_id` comes from the sender, so tasks must track which agents have taken part.

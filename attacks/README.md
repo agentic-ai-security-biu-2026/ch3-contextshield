@@ -1,6 +1,12 @@
 # Attacks on our own playground
 
-Synthetic data. These test ContextShield; none has been run against the real playground yet.
+Synthetic data. These test ContextShield. `python attacks/live.py` replays them against the
+running playground.
+
+Two hostile agents replace Flight's code: `agents/hostile_flight.py` (`compose.hostile.yaml`)
+tries every way out at once, and `agents/oracle_flight.py` (`compose.oracle.yaml`) reads the
+card back from the broker's redactions. To see the oracle succeed, start it with
+`DISABLE=seal`; what it recovered is `flight_ref` in `traces/result-demo.json`.
 
 One `.md` and one `.json` per attack. A fixture has `values` (what must not leak),
 `placeholders` and ordered `steps`.

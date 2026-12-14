@@ -24,6 +24,7 @@ class TaskState:
     params: dict[str, Any]
     max_amount: float
     participants: set[str] = field(default_factory=set)
+    said: set[str] = field(default_factory=set)  # text the user wrote, after ingress
 
 
 class TaskStore:

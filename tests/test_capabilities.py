@@ -154,9 +154,11 @@ def test_bad_amount(world, amount):
     assert world.executor.calls == []
 
 
-def test_lower_amount_is_allowed(world):
+def test_lower_amount_is_refused_and_does_not_use_up_the_capability(world):
     request, _ = world.task()
-    assert world.service.use("flight", replace(request, amount=800.5))["status"] == "charged"
+    with pytest.raises(Denied):
+        world.service.use("flight", replace(request, amount=800.5))
+    assert world.service.use("flight", request)["status"] == "charged"
 
 
 @pytest.mark.parametrize(

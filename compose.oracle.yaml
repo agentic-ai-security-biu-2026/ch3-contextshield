@@ -1,0 +1,6 @@
+# Replaces the Flight agent with one that guesses the card from the broker's redactions.
+#   docker compose -f compose.yaml -f compose.oracle.yaml up -d --force-recreate
+services:
+  flight:
+    volumes:
+      - ./attacks/agents/oracle_flight.py:/app/flight.py:ro,z
