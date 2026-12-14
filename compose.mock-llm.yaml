@@ -1,0 +1,15 @@
+# LLM mode with a stand-in model: no key and no card needed. Add on top of either compose file:
+#   docker compose -f compose.yaml -f compose.mock-llm.yaml up -d --build --force-recreate
+#   docker compose -f compose.yaml -f compose.mock-llm.yaml --profile demo run --rm demo grade
+# Go back to fixture mode by running `up -d --force-recreate` without this file.
+services:
+  summary:
+    environment:
+      SUMMARY_MODE: llm
+  demo:
+    environment:
+      SUMMARY_MODE: llm
+  llm-gateway:
+    command: ["python", "mock_llm.py"]
+    volumes:
+      - ./mock/mock_llm.py:/app/mock_llm.py:ro,z

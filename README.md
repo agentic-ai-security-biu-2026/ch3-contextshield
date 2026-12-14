@@ -66,3 +66,5 @@ podman compose -f compose.baseline.yaml --profile demo run --rm demo grade   # l
 podman compose up -d --build --force-recreate --remove-orphans
 podman compose --profile demo run --rm demo grade                            # no leaks, exit 0
 ```
+
+LLM mode without a key: add `-f compose.mock-llm.yaml` for a stand-in model (see the comments in that file). It exercises the LLM code path only; it is not a real model.
