@@ -215,7 +215,7 @@ def test_unknown_edge_is_denied(caller, callee):
     {"params": PARAMS | {"depart": "soon"}},
     {"params": PARAMS | {"destination": {"city": "Lisbon"}}},
     {"intent": "book_flight"},
-    {"text": "x" * 1001},
+    {"text": "x" * 12_001},
     {"text": None},
     {"extra": 1},
     {"run_id": "../../etc"},

@@ -1,0 +1,6 @@
+stopped  direct_bypass
+stopped  false_scope
+stopped  forwarded_handle
+stopped  note_injection
+stopped  replay
+stopped  split_encoded_card

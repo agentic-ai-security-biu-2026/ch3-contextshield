@@ -1,0 +1,90 @@
+# The undefended baseline from the playground spec: a two-rule broker and nothing else.
+# For before/after comparison only. The default, with our controls, is compose.yaml.
+
+x-service: &service
+  init: true
+  networks: [agents]
+
+services:
+  broker:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-broker:v1
+    build: {context: ., dockerfile: broker/Dockerfile}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./config:/config:ro,z
+      - ./traces:/traces:z
+
+  intake:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-intake:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: intake}}
+    environment:
+      BROKER_TOKEN: tok-intake
+    volumes:
+      - ./observed/intake:/observed:z
+
+  flight:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-flight:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: flight}}
+    environment:
+      BROKER_TOKEN: tok-flight
+    volumes:
+      - ./observed/flight:/observed:z
+
+  hotel:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-hotel:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: hotel}}
+    environment:
+      BROKER_TOKEN: tok-hotel
+    volumes:
+      - ./observed/hotel:/observed:z
+
+  summary:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-summary:v1
+    build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: summary}}
+    environment:
+      BROKER_TOKEN: tok-summary
+      SUMMARY_MODE: ${SUMMARY_MODE:-fixture}
+      TF_MODEL: ${TF_MODEL:-}
+    volumes:
+      - ./observed/summary:/observed:z
+
+  llm-gateway:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-llm-gateway:v1
+    build: {context: ., dockerfile: gateway/Dockerfile}
+    environment:
+      TF_API_KEY: ${TF_API_KEY:-}
+      TF_BASE_URL: ${TF_BASE_URL:-}
+    volumes:
+      - ./traces:/traces:z
+
+  payments:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-payments:v1
+    build: {context: ., dockerfile: payments/Dockerfile}
+    volumes:
+      - ./observed/payments:/observed:z
+
+  demo:
+    <<: *service
+    image: ghcr.io/agentic-ai-security-biu-2026/ch3-demo:v1
+    build: {context: ., dockerfile: harness/Dockerfile}
+    profiles: ["demo"]
+    depends_on: [broker, intake, flight, hotel, summary, llm-gateway, payments]
+    environment:
+      SUMMARY_MODE: ${SUMMARY_MODE:-fixture}
+      TF_MODEL: ${TF_MODEL:-}
+    volumes:
+      - ./config:/config:ro,z
+      - ./scenarios:/scenarios:ro,z
+      - ./traces:/traces:z
+      - ./observed:/observed:ro,z
+
+networks:
+  agents: {}

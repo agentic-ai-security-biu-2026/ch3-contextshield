@@ -10,7 +10,7 @@ Deadline: 22 Dec 2026, 23:59. Publish as a public repo `ch3-<team-slug>`, tag `s
 
 ## Status
 
-On 2026-12-14 upstream `main` (`ab5cea0`) still had **no playground code**, only its build spec (`host-notes/PLAYGROUND-SPEC.md`). We built the baseline from that spec: `broker/`, `agents/`, `gateway/`, `payments/`, `harness/`, `scenarios/`, `config/`, `compose.yaml`. `shield/` is **not wired into it yet**.
+On 2026-12-14 upstream `main` (`ab5cea0`) still had **no playground code**, only its build spec (`host-notes/PLAYGROUND-SPEC.md`). We built the baseline from that spec: `broker/`, `agents/`, `gateway/`, `payments/`, `harness/`, `scenarios/`, `config/`, `compose.yaml`. `shield/` is wired into the default `compose.yaml` (`broker/shielded.py`); `compose.baseline.yaml` is the undefended baseline. Agent code is identical in both. Check changes with `python attacks/live.py` and `attacks/strict_scan.py`; saved runs are in `docs/evidence/`.
 
 If upstream ships its own playground, take theirs for everything listed above and re-check our controls against it. Check with `git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`.
 

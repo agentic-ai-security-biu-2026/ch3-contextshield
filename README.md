@@ -22,7 +22,7 @@
 
 ## Quick start
 
-> **Images:** The playground lands before the 13 Dec kickoff. Until then `compose.yaml` holds stubs and the commands below will not print the described output.
+> **Playground:** built in this repo from the organizers' spec (`host-notes/PLAYGROUND-SPEC.md` upstream). See ContextShield below.
 
 ```bash
 git clone https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git
@@ -54,3 +54,15 @@ Full steps: [hub submission guide](https://github.com/agentic-ai-security-biu-20
 ## License
 
 Apache-2.0 — see `LICENSE`.
+
+## ContextShield (our controls)
+
+`compose.yaml` runs the playground **with our controls on**. For the undefended baseline, use `compose.baseline.yaml`:
+
+```bash
+podman compose -f compose.baseline.yaml up -d --build --force-recreate --remove-orphans
+podman compose -f compose.baseline.yaml --profile demo run --rm demo grade   # leaks, exit 1
+
+podman compose up -d --build --force-recreate --remove-orphans
+podman compose --profile demo run --rm demo grade                            # no leaks, exit 0
+```

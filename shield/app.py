@@ -27,6 +27,7 @@ class Shield:
             disabled = {part.strip() for part in os.environ.get("DISABLE", "").split(",")}
         audit = audit or AuditSink()
         policy = policy or Policy.load()
+        self._policy = policy
         self.vault = MemoryVault()
         self.tasks = TaskStore()
         self._vault_on = "vault" not in disabled
@@ -49,6 +50,10 @@ class Shield:
     def reply(self, requester: str, run_id: str, body: Any) -> Any:
         """Return what the original caller may receive of the callee's answer."""
         return self.mediator.response(requester, run_id, body)
+
+    def capabilities_agent(self, action: str) -> str:
+        """The one agent policy lets use this action."""
+        return self._policy.action(action).agent
 
     def use(self, agent: str, body: Any) -> dict:
         """Handle POST /use."""

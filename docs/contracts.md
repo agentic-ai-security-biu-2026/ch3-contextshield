@@ -122,6 +122,12 @@ The payment service must deduplicate on `(run_id, idem_key)` (not done yet: need
 `use()` raises `capability` for any failed check and `execution` when the charge fails; after
 `execution` the agent retries with the same key.
 
+The playground's Flight agent is unchanged: it posts to `http://payments:8080/charge`. In
+`compose.yaml` that name is the broker on Flight's network. The broker takes the
+caller from the source address (there is no token), treats the fields as handles and runs
+the same capability, with `idem_key` = `<run_id>-<card handle>`. The real processor is
+`card-processor`, on a network only the broker shares.
+
 ## Errors
 
 `{"error": "denied", "reason": "<code>"}`. Codes are fixed strings such as `edge`,

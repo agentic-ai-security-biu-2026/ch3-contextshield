@@ -6,3 +6,4 @@ observed
 host-notes
 .claude
 .vscode
+**/__pycache__

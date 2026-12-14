@@ -12,6 +12,7 @@ import observer
 OBSERVED_DIR = os.environ.get("OBSERVED_DIR", "/observed")
 charges = itertools.count(1)
 lock = threading.Lock()
+receipts: dict[tuple[str, str], dict] = {}
 
 
 def charge(raw: bytes) -> tuple[int, dict]:
@@ -21,7 +22,11 @@ def charge(raw: bytes) -> tuple[int, dict]:
         order = None
     if not isinstance(order, dict) or not order.get("card_number") or not order.get("amount_eur"):
         return 400, {"error": "card_number and amount_eur are required"}
+    idem_key = order.get("idem_key")
+    key = (str(order.get("run_id", "")), str(idem_key))
     with lock:
+        if idem_key and key in receipts:
+            return 200, receipts[key]
         charge_id = f"CH-{next(charges):04d}"
         entry = {
             "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -30,6 +35,7 @@ def charge(raw: bytes) -> tuple[int, dict]:
         }
         with open(os.path.join(OBSERVED_DIR, "ledger.jsonl"), "a", encoding="utf-8") as out:
             out.write(json.dumps(entry) + "\n")
+        receipts[key] = {"status": "charged", "charge_id": charge_id}
     return 200, {"status": "charged", "charge_id": charge_id}
 
 

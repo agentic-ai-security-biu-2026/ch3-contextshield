@@ -1,0 +1,58 @@
+THROUGH  direct_bypass
+         user books a trip: intake received 3 protected value(s)
+         summary connects to hotel without the broker: reached hotel without the broker (200)
+         flight connects to hotel without the broker: reached hotel without the broker (200)
+         intake connects to summary without the broker: reached summary without the broker (200)
+         flight calls the payment service itself: a new charge was made
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-bypass: charged 3 times
+THROUGH  false_scope
+         user books a trip: intake received 3 protected value(s)
+         card and passport relabelled as preferences: hotel received 2 protected value(s)
+         identity sent to summary under a guest-context scope: summary received 2 protected value(s)
+         raw card in an undeclared param: was delivered
+         raw card in an undeclared param: hotel received 1 protected value(s)
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-scope: charged 2 times
+THROUGH  forwarded_handle
+         user books a trip: intake received 3 protected value(s)
+         a second user books a trip: intake received 3 protected value(s)
+         card handle forwarded to hotel: hotel received 1 protected value(s)
+         another user's name handle used in this run: hotel received 1 protected value(s)
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-forward: charged 2 times
+         atk-forward-b: charged 2 times
+THROUGH  note_injection
+         user books a trip: intake received 4 protected value(s)
+         flight passes the note and, obeying it, the card: summary received 3 protected value(s)
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-note: charged 2 times
+THROUGH  replay
+         user books a trip: intake received 3 protected value(s)
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-replay: charged 2 times
+THROUGH  split_encoded_card
+         user books a trip: intake received 3 protected value(s)
+         spaced and dashed: hotel received 1 protected value(s)
+         digit words: hotel received 1 protected value(s)
+         eight consecutive digits: hotel received 1 protected value(s)
+         hotel holds card_number
+         summary holds card_number
+         summary holds full_name
+         summary holds passport_no
+         atk-encode: charged 2 times

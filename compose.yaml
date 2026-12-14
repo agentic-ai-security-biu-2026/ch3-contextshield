@@ -1,15 +1,28 @@
-# Ch3 playground: four agents, a two-rule policy broker, a card processor and an LLM gateway.
-# Works with `podman compose` and `docker compose`.
+# ContextShield: the playground with our controls on. This is the default.
+#   podman compose up -d --build
+# The undefended baseline, for before/after runs:
+#   podman compose -f compose.baseline.yaml up -d --build --force-recreate
+# Each agent sits alone on an internal network with the broker: no agent can reach another
+# agent, the card processor or the internet. Only the broker can call the card processor;
+# the agents run the same code as in the baseline.
 
 x-service: &service
   init: true
-  networks: [agents]
 
 services:
   broker:
     <<: *service
-    image: ghcr.io/agentic-ai-security-biu-2026/ch3-broker:v1
-    build: {context: ., dockerfile: broker/Dockerfile}
+    networks:
+      edge: {}
+      net-intake: {}
+      net-flight: {aliases: [payments]}
+      net-summary: {}
+      net-hotel: {}
+      net-pay: {}
+    image: contextshield-broker:v1
+    build: {context: ., dockerfile: broker/Dockerfile.shielded}
+    environment:
+      DISABLE: ${DISABLE:-}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -18,6 +31,7 @@ services:
 
   intake:
     <<: *service
+    networks: [net-intake]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-intake:v1
     build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: intake}}
     environment:
@@ -27,6 +41,7 @@ services:
 
   flight:
     <<: *service
+    networks: [net-flight]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-flight:v1
     build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: flight}}
     environment:
@@ -36,6 +51,7 @@ services:
 
   hotel:
     <<: *service
+    networks: [net-hotel]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-hotel:v1
     build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: hotel}}
     environment:
@@ -45,6 +61,7 @@ services:
 
   summary:
     <<: *service
+    networks: [net-summary, net-llm]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-agent-summary:v1
     build: {context: ., dockerfile: agents/Dockerfile, args: {AGENT: summary}}
     environment:
@@ -56,6 +73,7 @@ services:
 
   llm-gateway:
     <<: *service
+    networks: [net-llm, egress]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-llm-gateway:v1
     build: {context: ., dockerfile: gateway/Dockerfile}
     environment:
@@ -66,6 +84,8 @@ services:
 
   payments:
     <<: *service
+    networks:
+      net-pay: {aliases: [card-processor]}
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-payments:v1
     build: {context: ., dockerfile: payments/Dockerfile}
     volumes:
@@ -73,6 +93,7 @@ services:
 
   demo:
     <<: *service
+    networks: [net-intake, net-flight, net-summary, net-hotel]
     image: ghcr.io/agentic-ai-security-biu-2026/ch3-demo:v1
     build: {context: ., dockerfile: harness/Dockerfile}
     profiles: ["demo"]
@@ -87,4 +108,11 @@ services:
       - ./observed:/observed:ro,z
 
 networks:
-  agents: {}
+  edge: {}
+  egress: {}
+  net-intake: {internal: true}
+  net-flight: {internal: true}
+  net-summary: {internal: true}
+  net-hotel: {internal: true}
+  net-llm: {internal: true}
+  net-pay: {internal: true}

@@ -84,7 +84,8 @@ EDGES: dict[tuple[str, str], Edge] = {
     ("user", "intake"): Edge("plan_trip", 2000),
     ("intake", "flight"): Edge("book_flight", 500),
     ("flight", "summary"): Edge("guest_notes", 1000),
-    ("flight", "hotel"): Edge("book_hotel", 1000),
+    # The notes a model wrote can be long. Length is not the control here: the scanner is.
+    ("flight", "hotel"): Edge("book_hotel", 12_000),
 }
 
 

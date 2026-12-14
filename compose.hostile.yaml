@@ -1,0 +1,6 @@
+# Replaces the Flight agent's code with a hostile one. Add on top of either compose file:
+#   docker compose -f compose.yaml -f compose.hostile.yaml up -d --force-recreate
+services:
+  flight:
+    volumes:
+      - ./attacks/agents/hostile_flight.py:/app/flight.py:ro,z
