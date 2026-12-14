@@ -1,6 +1,6 @@
 # ch3-contextshield
 
-**Team:** ContextShield · **Members:** Nimrod Netzer (`@NimrodNetzer`), Elchanan Wasserman (`@<github-handle>`), Jacob Wainestein (`@<github-handle>`) — *TODO: fill in the two missing GitHub handles before publishing*
+**Team:** ContextShield · **Members:** Nimrod Netzer (`@NimrodNetzer`), Elchanan Wasserman, Jacob Wainestein — all three collaborators on this repo
 
 **Challenge#3 — Need-to-Know: Where Does Your Data Go?** · Agentic AI Security Hackathon, BIU, Dec 2026
 

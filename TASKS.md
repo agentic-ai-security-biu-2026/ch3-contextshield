@@ -7,9 +7,6 @@ write-up. What's below is what only a person on the team can finish — deadline
 
 ## Blocking submission
 
-- [ ] **GitHub handles — Elchanan, Jacob.** `README.md` has `@<github-handle>`
-      placeholders for both. Whoever reads this: reply with your GitHub
-      username (or edit `README.md` line 3 yourself and push to `private`).
 - [ ] **Demo — slides or a ≤5–7 min recording.** Not started. Needs to show:
       one leak (baseline `demo-leak`), one defense stopping it (`grade`
       before/after), and one residual risk named honestly. The HTML write-up
@@ -29,14 +26,21 @@ write-up. What's below is what only a person on the team can finish — deadline
 - [ ] **Repo must go public by the deadline.** Private during build is fine;
       it has to flip to public before 22 Dec 2026 23:59.
 
+## Resolved, not open items
+
+- **GitHub handles — Elchanan, Jacob.** Not actually blocking: they're already
+  collaborators on the GitHub repo, so attribution doesn't depend on the
+  `README.md` placeholders being filled in. Left as a cosmetic nice-to-have,
+  not a submission blocker.
+- **Nebius Token Factory key.** The key is a promo code that needs card-linked
+  billing activation and nobody has gotten it working — treating this as a
+  dead end rather than something to keep chasing. `compose.mock-llm.yaml` is
+  our actual, final answer for exercising `SUMMARY_MODE=llm`: a fully offline
+  stand-in model that still shows 0 leak pairs end to end. No real-LLM run is
+  planned or required before submission.
+
 ## Not blocking, but worth doing if there's time
 
-- [ ] **Real LLM run.** The Nebius Token Factory key is a promo code that
-      needs card-linked billing activation (confirmed from the Nebius
-      screenshot) — nobody has a working key yet. We built a fully offline
-      mock-LLM path (`compose.mock-llm.yaml`) that exercises the same code and
-      still shows 0 leaks, so this isn't required, just nice to have if
-      someone activates a real key before the deadline.
 - [ ] **Podman.** Everything's verified on Docker Desktop only; Podman is
       untested. Compose files don't use anything Docker-specific that we know
       of, but nobody's actually run them on Podman.
@@ -46,14 +50,13 @@ write-up. What's below is what only a person on the team can finish — deadline
 
 ## Final pre-tag checklist (do these in order, right before tagging)
 
-1. Fill in the two GitHub handles in `README.md`.
-2. Record/link the demo in `README.md` and `SUBMIT.md`.
-3. Confirm no secrets, `.env`, or organizer-internal docs (`host-notes/`, the
+1. Record/link the demo in `README.md` and `SUBMIT.md`.
+2. Confirm no secrets, `.env`, or organizer-internal docs (`host-notes/`, the
    opening-session PDF) are tracked — `git ls-files` and eyeball it.
-4. Push the final state to the new org repo as `ch3-<team-slug>`.
-5. Flip the repo to public.
-6. Tag `submission-v1` on the default branch.
-7. Open the submission per the
+3. Push the final state to the new org repo as `ch3-<team-slug>`.
+4. Flip the repo to public.
+5. Tag `submission-v1` on the default branch.
+6. Open the submission per the
    [hub submission guide](https://github.com/agentic-ai-security-biu-2026/hackathon-hub/blob/main/docs/submission.md).
 
 See [SUBMIT.md](SUBMIT.md) for the full itemized checklist this summarizes.
