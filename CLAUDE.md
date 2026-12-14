@@ -27,7 +27,9 @@ Push only to the `private` remote. `origin` is a **public** fork: never push the
 
 ## Branching
 
-Work on a dedicated branch, not directly on `main`; open a PR against `main` on the `private` remote and merge once a piece of work is done. Several Claude sessions may be active on this one checkout at a time (same working directory, same `HEAD`), so before creating or switching a branch, check `git status` for uncommitted changes that aren't yours and check `ListAgents` / coordinate over `SendMessage` first — moving `HEAD` while another session has uncommitted work staged for a different branch can make its next commit land on the wrong branch. Prefer committing promptly on your own branch over leaving long-lived uncommitted changes in the shared tree.
+Work on a dedicated branch, not directly on `main`; open a PR against `main` on the `private` remote and merge once a piece of work is done.
+
+Several Claude sessions may be active on this one checkout at a time, sharing the same working directory and `HEAD`. Don't `git switch`/`checkout` a branch in the main checkout for that reason: it moves `HEAD` and can make another session's pending commit land on the wrong branch. Instead run `git worktree add .claude/worktrees/<name> -b <your-branch> main` and do your work there; it's a separate working directory and `HEAD`, so it never collides with anyone else's uncommitted changes in the main checkout. Remove it with `git worktree remove .claude/worktrees/<name>` once merged.
 
 The baseline stays as the spec describes it (no defenses in it, no leak or defense hints in the code of `broker`, `agents`, `gateway`, `payments`). Capture baseline `grade` output before wiring `shield/` in.
 
