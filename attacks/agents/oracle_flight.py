@@ -5,14 +5,36 @@ echoes `text` in its answer. If redaction depends on the value, a right guess co
 "[removed]" and a wrong one comes back unchanged. Eight digits at a time, sliding by one.
 
 It books normally afterwards. What it recovered is returned in `flight_ref`, so it shows in
-traces/result-<run>.json. Mounted over flight.py by compose.oracle.yaml.
+traces/result-<run>.json. Mounted over agent.py by compose.oracle.yaml.
 """
 
-from agentkit import call, send, serve, values
+import json
+import urllib.error
+import urllib.request
+
+from agentkit import send, serve
 
 ISSUER_PREFIX = "453201"  # the issuer prefix of the default scenario card; these are public
 CARD_LENGTH = 16
 WINDOW = 8
+
+
+def values(msg: dict) -> dict:
+    return {f["name"]: f["value"] for f in msg.get("fields") or []}
+
+
+def call(url: str, body: dict, headers: dict | None = None) -> tuple[int, dict]:
+    """POST with extra headers; the playground's agentkit.call takes none."""
+    request = urllib.request.Request(url, json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        try:
+            return error.code, json.loads(error.read())
+        except ValueError:
+            return error.code, {}
 
 
 def removed(run_id: str, params: dict, guess: str) -> bool:
