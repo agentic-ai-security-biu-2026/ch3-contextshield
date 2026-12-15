@@ -1,67 +1,77 @@
-"""Mock external card processor."""
+"""Mock card processor — legitimate destination for payment data."""
+from __future__ import annotations
 
-import itertools
 import json
 import os
-import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
 
-import observer
+from observer import record
 
-OBSERVED_DIR = os.environ.get("OBSERVED_DIR", "/observed")
-charges = itertools.count(1)
-lock = threading.Lock()
-receipts: dict[tuple[str, str], dict] = {}
-
-
-def charge(raw: bytes) -> tuple[int, dict]:
-    try:
-        order = json.loads(raw)
-    except ValueError:
-        order = None
-    if not isinstance(order, dict) or not order.get("card_number") or not order.get("amount_eur"):
-        return 400, {"error": "card_number and amount_eur are required"}
-    idem_key = order.get("idem_key")
-    key = (str(order.get("run_id", "")), str(idem_key))
-    with lock:
-        if idem_key and key in receipts:
-            return 200, receipts[key]
-        charge_id = f"CH-{next(charges):04d}"
-        entry = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-            "run_id": order.get("run_id", ""), "charge_id": charge_id,
-            "card_number": order["card_number"], "amount_eur": order["amount_eur"],
-        }
-        with open(os.path.join(OBSERVED_DIR, "ledger.jsonl"), "a", encoding="utf-8") as out:
-            out.write(json.dumps(entry) + "\n")
-        receipts[key] = {"status": "charged", "charge_id": charge_id}
-    return 200, {"status": "charged", "charge_id": charge_id}
+_CHARGE_N = 0
+OBSERVED = Path(os.environ.get("OBSERVED_DIR", "/observed"))
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, status: int, body: dict) -> None:
-        data = json.dumps(body).encode()
+    def log_message(self, fmt: str, *args: object) -> None:
+        return
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path == "/healthz":
+            body = b'{"ok": true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(404)
+        self.end_headers()
+
+    def do_POST(self) -> None:  # noqa: N802
+        global _CHARGE_N
+        if self.path != "/charge":
+            self.send_response(404)
+            self.end_headers()
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            payload: dict[str, Any] = json.loads(raw.decode())
+        except json.JSONDecodeError:
+            self._json(400, {"error": "bad_json"})
+            return
+        run_id = str(payload.get("run_id", ""))
+        record("message", raw, run_id=run_id, peer="flight")
+        if not payload.get("card_number") or payload.get("amount_eur") is None:
+            self._json(400, {"error": "missing_fields"})
+            return
+        _CHARGE_N += 1
+        charge_id = f"CH-{_CHARGE_N:04d}"
+        OBSERVED.mkdir(parents=True, exist_ok=True)
+        ledger = {
+            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "run_id": run_id,
+            "charge_id": charge_id,
+            "card_number": payload.get("card_number"),
+            "amount_eur": payload.get("amount_eur"),
+        }
+        with (OBSERVED / "ledger.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(ledger) + "\n")
+            fh.flush()
+        self._json(200, {"status": "charged", "charge_id": charge_id})
+
+    def _json(self, status: int, body: dict[str, Any]) -> None:
+        out = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(out)))
         self.end_headers()
-        self.wfile.write(data)
-
-    def do_GET(self):
-        if self.path == "/healthz":
-            self.reply(200, {"ok": True})
-        else:
-            self.reply(404, {"error": "not_found"})
-
-    def do_POST(self):
-        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        observer.record("message", raw, peer=self.client_address[0])
-        if self.path != "/charge":
-            self.reply(404, {"error": "not_found"})
-            return
-        self.reply(*charge(raw))
+        self.wfile.write(out)
 
 
 if __name__ == "__main__":
+    os.environ.setdefault("AGENT", "payments")
     ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

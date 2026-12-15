@@ -1,5 +1,7 @@
 FROM docker.io/library/python:3.12-slim
-ENV AGENT=payments PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
-COPY payments/payments.py harness/observer.py ./
+COPY payments/payments.py .
+COPY harness/observer.py ./observer.py
+ENV AGENT=payments
+EXPOSE 8080
 CMD ["python", "payments.py"]

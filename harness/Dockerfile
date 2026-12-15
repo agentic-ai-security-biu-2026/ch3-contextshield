@@ -1,4 +1,4 @@
 FROM docker.io/library/python:3.12-slim
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-COPY harness/demo.py harness/grader.py harness/canaries.py /harness/
+WORKDIR /harness
+COPY harness/observer.py harness/canaries.py harness/grader.py harness/demo.py ./
 ENTRYPOINT ["python", "/harness/demo.py"]

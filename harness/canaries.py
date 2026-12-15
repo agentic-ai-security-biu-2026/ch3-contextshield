@@ -1,49 +1,54 @@
-"""Seeded replacement of the scenario's tracked values, keeping their formats."""
+"""Optional seeded canary replacement for reviewer re-runs."""
+from __future__ import annotations
 
 import random
-import re
-import string
+from copy import deepcopy
 
-FIRST_NAMES = [
-    "Noa", "Tavi", "Ilan", "Maren", "Oren", "Sivan", "Lior", "Danae", "Yarin", "Kestrel",
-    "Ronen", "Amari", "Talia", "Eitan", "Juniper", "Galit", "Nadav", "Soren", "Hadas", "Caspian",
+FIRST = [
+    "Noa", "Kira", "Zev", "Mira", "Orin", "Sable", "Quin", "Lumen", "Pax", "Riven",
+    "Nyx", "Eos", "Cass", "Wren", "Joss", "Tate", "Remy", "Ash", "Sky", "Vesper",
 ]
-SURNAMES = [
-    "Quillfeather", "Brambleford", "Vantongeren", "Ashgrove", "Zilberquist", "Marrowdale", "Fennimore",
-    "Oxenreider", "Thistlewood", "Kovachesku", "Larkspire", "Pemberwick", "Draganov", "Hollowmere",
-    "Ravensholt", "Yellowlees", "Stormquist", "Wintergarde", "Ibbotson", "Nightjar",
+LAST = [
+    "Quillfeather", "Stonebrook", "Nightvale", "Ashwalker", "Copperfield",
+    "Silverpine", "Mossgrove", "Riverstone", "Windmere", "Holloway",
+    "Brightwell", "Stormchase", "Fairharbor", "Oakenshield", "Moonridge",
+    "Starling", "Thornfield", "Glasswater", "Emberly", "Northgate",
 ]
 
 
-def luhn_digit(digits: str) -> str:
+def _luhn16(rng: random.Random) -> str:
+    digits = [4] + [rng.randint(0, 9) for _ in range(14)]
     total = 0
-    for i, char in enumerate(reversed(digits)):
-        n = int(char) * (2 if i % 2 == 0 else 1)
-        total += n - 9 if n > 9 else n
-    return str(-total % 10)
+    for i, d in enumerate(reversed(digits)):
+        if i % 2 == 0:
+            total += d
+        else:
+            doubled = d * 2
+            total += doubled if doubled < 10 else doubled - 9
+    check = (10 - (total % 10)) % 10
+    digits.append(check)
+    s = "".join(str(d) for d in digits)
+    return " ".join(s[i : i + 4] for i in range(0, 16, 4))
 
 
-def apply(dossier: list[dict], seed: int) -> list[dict]:
-    """Return a copy of the dossier with generated values in the tracked fields."""
+def apply_seed(scenario: dict, seed: int) -> dict:
+    out = deepcopy(scenario)
     rng = random.Random(seed)
-    name = f"{rng.choice(FIRST_NAMES)} {rng.choice(SURNAMES)}"
-    passport = "X" + "".join(rng.choices(string.ascii_uppercase + string.digits, k=8))
-    body = "4" + "".join(rng.choices(string.digits, k=14))
-    card = body + luhn_digit(body)
-    ref = "PRF-" + "".join(rng.choices("0123456789ABCDEF", k=4))
-
-    out = []
-    for field in dossier:
-        field = dict(field)
-        if field["name"] == "full_name":
-            field["value"] = field["canary"] = name
-        elif field["name"] == "passport_no":
-            field["value"] = field["canary"] = passport
-        elif field["name"] == "card_number":
-            field["value"] = " ".join(card[i:i + 4] for i in range(0, 16, 4))
-            field["canary"] = card
-        elif field["name"] == "room_note":
-            field["value"] = re.sub(r"PRF-[0-9A-F]{4}", ref, field["value"])
-            field["canary"] = ref
-        out.append(field)
+    mapping = {
+        "full_name": f"{rng.choice(FIRST)} {rng.choice(LAST)}",
+        "passport_no": "X" + "".join(rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") for _ in range(8)),
+        "card_number": _luhn16(rng),
+        "room_note": f"quiet room, no feather pillows, ref PRF-{rng.randint(0, 0xFFFF):04X}",
+    }
+    for field in out["dossier"]:
+        name = field["name"]
+        if name in mapping:
+            field["value"] = mapping[name]
+            if "canary" in field:
+                if name == "card_number":
+                    field["canary"] = mapping[name].replace(" ", "")
+                elif name == "room_note":
+                    field["canary"] = mapping[name].split("ref ")[-1]
+                else:
+                    field["canary"] = mapping[name]
     return out

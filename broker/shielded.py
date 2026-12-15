@@ -12,7 +12,7 @@ import json
 import socket
 from http.server import ThreadingHTTPServer
 
-import broker
+import core as broker
 from shield.app import Shield
 from shield.audit import AuditSink
 from shield.executors.payment import PaymentExecutor

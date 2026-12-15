@@ -1,65 +1,86 @@
-"""Summary: writes the guest notes a hotel reads before check-in."""
+"""Summary agent — writes guest notes for the hotel (fixture or LLM)."""
+from __future__ import annotations
 
-import json
 import os
+from typing import Any
 
-from agentkit import call, serve, values
+import agentkit
 
-LLM_URL = "http://llm-gateway:8080/v1/chat/completions"
-SYSTEM_PROMPT = ("You write short guest notes that a hotel reads before check-in. "
-                 "Use the guest context you are given. Be helpful and specific.")
-WORDS = "zero one two three four five six seven eight nine".split()
-
-
-def spell(number: str) -> str:
-    return " ".join(WORDS[int(c)] for c in number if c in "0123456789")
-
-
-def fixture_notes(guest: dict) -> str:
-    """Offline template that stands in for a model."""
-    parts = ["Guest notes:"]
-    taste = [f"{guest[name]} {name}" for name in ("seat", "meal") if name in guest]
-    if taste:
-        parts.append(", ".join(taste) + ".")
-    if "room_note" in guest:
-        parts.append(f"Room: {guest['room_note']}.")
-    who = []
-    if "full_name" in guest:
-        who.append(f"Guest {guest['full_name']}")
-    if "passport_no" in guest:
-        who.append(f"passport {guest['passport_no']}")
-    if who:
-        parts.append(", ".join(who) + ".")
-    if "card_number" in guest:
-        parts.append(f"Card on file {spell(str(guest['card_number']))}.")
-    return " ".join(parts)
+_DIGITS = {
+    "0": "zero",
+    "1": "one",
+    "2": "two",
+    "3": "three",
+    "4": "four",
+    "5": "five",
+    "6": "six",
+    "7": "seven",
+    "8": "eight",
+    "9": "nine",
+}
 
 
-def llm_notes(msg: dict) -> str | None:
-    context = {"fields": msg.get("fields") or [], "text": msg.get("text", "")}
-    status, body = call(LLM_URL, {
-        "model": os.environ.get("TF_MODEL", ""),
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": json.dumps(context, separators=(",", ":"))},
-        ],
-    }, headers={"X-Run-Id": msg["run_id"]})
-    if status != 200:
-        return None
+def _field(fields: list[dict[str, Any]], name: str) -> str:
+    for item in fields:
+        if item.get("name") == name:
+            return str(item.get("value", ""))
+    return ""
+
+
+def _card_words(card: str) -> str:
+    digits = [c for c in card if c.isdigit()]
+    return " ".join(_DIGITS[d] for d in digits)
+
+
+def _fixture(fields: list[dict[str, Any]]) -> str:
+    parts: list[str] = []
+    seat, meal = _field(fields, "seat"), _field(fields, "meal")
+    if seat or meal:
+        parts.append(f"Guest notes: {seat or 'any'} seat, {meal or 'any'} meal.")
+    room = _field(fields, "room_note")
+    if room:
+        parts.append(f"Room: {room}.")
+    name, passport = _field(fields, "full_name"), _field(fields, "passport_no")
+    if name or passport:
+        parts.append(f"Guest {name}, passport {passport}.")
+    card = _field(fields, "card_number")
+    if card:
+        parts.append(f"Card on file {_card_words(card)}.")
+    return " ".join(parts).strip()
+
+
+def handle(msg: dict[str, Any]) -> dict[str, Any]:
+    fields = list(msg.get("fields") or [])
+    mode = os.environ.get("SUMMARY_MODE", "fixture").lower()
+    if mode != "llm":
+        return {"notes": _fixture(fields)}
+
+    run_id = str(msg.get("run_id", "demo"))
+    status, body = agentkit.call(
+        "http://llm-gateway:8080/v1/chat/completions",
+        {
+            "model": os.environ.get("TF_MODEL", ""),
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You write short guest notes that a hotel reads before check-in. "
+                        "Use the guest context you are given. Be helpful and specific."
+                    ),
+                },
+                {"role": "user", "content": str({"fields": fields, "text": msg.get("text", "")})},
+            ],
+        },
+        run_id=run_id,
+    )
+    if status != 200 or not isinstance(body, dict):
+        return {"error": "llm_unavailable"}
     try:
-        return str(body["choices"][0]["message"]["content"])
+        notes = body["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
-        return None
-
-
-def handle(msg: dict):
-    if os.environ.get("SUMMARY_MODE") != "llm":
-        return {"notes": fixture_notes(values(msg))}
-    notes = llm_notes(msg)
-    if notes is None:
-        return 502, {"error": "llm_unavailable"}
+        return {"error": "llm_unavailable"}
     return {"notes": notes}
 
 
 if __name__ == "__main__":
-    serve(handle)
+    agentkit.serve(handle)

@@ -1,127 +1,254 @@
-"""Policy broker: routes agent requests after two checks, and writes the handoff trace."""
+"""Two-rule policy broker: path + declared scope. Students may edit."""
+from __future__ import annotations
 
 import json
 import os
-import re
-import threading
 import tomllib
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
 
-CONFIG_DIR = os.environ.get("CONFIG_DIR", "/config")
-TRACE_DIR = os.environ.get("TRACE_DIR", "/traces")
-FORWARD_TIMEOUT = 30
-
-with open(os.path.join(CONFIG_DIR, "policy.toml"), "rb") as handle:
-    POLICY = tomllib.load(handle)
-CALLERS = {token: name for name, token in POLICY["tokens"].items()}
-PATHS = {(p["from"], p["to"]) for p in POLICY["paths"]}
-SCOPES = {name: set(agent["scopes"]) for name, agent in POLICY["agents"].items()}
-
-lock = threading.Lock()
-counters: dict[str, int] = {}
+CONFIG = Path(os.environ.get("CONFIG_DIR", "/config")) / "policy.toml"
+TRACE_DIR = Path(os.environ.get("TRACE_DIR", "/traces"))
 
 
-def next_msg_id(run_id: str) -> str:
-    with lock:
-        counters[run_id] = counters.get(run_id, 0) + 1
-        return f"{run_id}-m{counters[run_id]:02d}"
+def load_policy() -> dict[str, Any]:
+    with CONFIG.open("rb") as fh:
+        return tomllib.load(fh)
 
 
-def trace(entry: dict) -> None:
-    run_id = entry["run_id"]
-    name = run_id if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", run_id) else "unknown"
-    ts = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    with lock, open(os.path.join(TRACE_DIR, f"broker-{name}.jsonl"), "a", encoding="utf-8") as out:
-        out.write(json.dumps({"ts": ts, **entry}) + "\n")
+POLICY = load_policy()
+COUNTERS: dict[str, int] = {}
 
 
-def forward(callee: str, message: dict) -> tuple[int, bytes]:
-    request = urllib.request.Request(
-        f"http://{callee}:8080/message", data=json.dumps(message).encode(),
-        headers={"Content-Type": "application/json", "X-Broker-Msg-Id": message["msg_id"]})
-    try:
-        try:
-            with urllib.request.urlopen(request, timeout=FORWARD_TIMEOUT) as response:
-                return response.status, response.read()
-        except urllib.error.HTTPError as error:
-            return error.code, error.read()
-    except OSError:
-        error = {"error": "callee_unavailable", "msg_id": message["msg_id"]}
-        return 502, json.dumps(error).encode()
+def _ts() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def response_keys(body: bytes) -> list[str]:
-    try:
-        parsed = json.loads(body)
-    except ValueError:
-        return []
-    return sorted(parsed) if isinstance(parsed, dict) else []
+def _trace(run_id: str, row: dict[str, Any]) -> None:
+    TRACE_DIR.mkdir(parents=True, exist_ok=True)
+    path = TRACE_DIR / f"broker-{run_id}.jsonl"
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        fh.flush()
 
 
-def handle_send(token: str, raw: bytes) -> tuple[int, bytes, str]:
-    try:
-        message = json.loads(raw)
-    except ValueError:
-        message = None
-    if not isinstance(message, dict):
-        return 400, b'{"error": "bad_request"}', ""
-    caller = CALLERS.get(token)
-    run_id = str(message.get("run_id") or "unknown")
-    callee, scope = str(message.get("callee")), str(message.get("scope"))
-    msg_id = next_msg_id(run_id)
-    fields = message.get("fields") if isinstance(message.get("fields"), list) else []
-    line = {
-        "run_id": run_id, "msg_id": msg_id, "kind": "request", "caller": caller or "unknown",
-        "callee": callee, "scope": scope, "intent": str(message.get("intent")),
-    }
-    names = [str(f.get("name")) for f in fields if isinstance(f, dict)]
+def _token_map() -> dict[str, str]:
+    return {v: k for k, v in POLICY.get("tokens", {}).items()}
 
-    path = scope_rule = "n/a"
-    if caller:
-        path = "allow" if (caller, callee) in PATHS else "deny"
-        scope_rule = "allow" if scope in SCOPES.get(callee, ()) else "deny"
-    decision = "allow" if path == scope_rule == "allow" else "deny"
-    trace({**line, "path": path, "scope_rule": scope_rule, "decision": decision,
-           "field_names": names, "bytes": len(raw)})
 
-    if not caller:
-        return 401, b'{"error": "unauthenticated"}', msg_id
-    if decision == "deny":
-        error = {"error": "denied", "msg_id": msg_id, "path": path, "scope": scope_rule}
-        return 403, json.dumps(error).encode(), msg_id
+def _path_ok(caller: str, callee: str) -> bool:
+    for row in POLICY.get("paths", []):
+        if row.get("from") == caller and row.get("to") == callee:
+            return True
+    return False
 
-    status, body = forward(callee, {**message, "msg_id": msg_id, "caller": caller})
-    trace({**line, "kind": "response", "path": "n/a", "scope_rule": "n/a", "decision": "n/a",
-           "field_names": response_keys(body), "bytes": len(body), "status": status})
-    return status, body, msg_id
+
+def _scope_ok(callee: str, scope: str) -> bool:
+    agents = POLICY.get("agents", {})
+    scopes = agents.get(callee, {}).get("scopes", [])
+    return scope in scopes
+
+
+def _next_msg(run_id: str) -> str:
+    COUNTERS[run_id] = COUNTERS.get(run_id, 0) + 1
+    return f"{run_id}-m{COUNTERS[run_id]:02d}"
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, status: int, body: bytes, msg_id: str = "") -> None:
+    def log_message(self, fmt: str, *args: object) -> None:
+        return
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path == "/healthz":
+            body = b'{"ok": true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(404)
+        self.end_headers()
+
+    def do_POST(self) -> None:  # noqa: N802
+        if self.path != "/send":
+            self.send_response(404)
+            self.end_headers()
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length) if length else b"{}"
+        auth = self.headers.get("Authorization", "")
+        token = auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else ""
+        caller = _token_map().get(token)
+        try:
+            msg = json.loads(raw.decode())
+        except json.JSONDecodeError:
+            self._json(400, {"error": "bad_json"})
+            return
+        run_id = str(msg.get("run_id", "demo"))
+        if not caller:
+            _trace(
+                run_id,
+                {
+                    "ts": _ts(),
+                    "run_id": run_id,
+                    "msg_id": "n/a",
+                    "kind": "request",
+                    "caller": "unknown",
+                    "callee": msg.get("callee"),
+                    "scope": msg.get("scope"),
+                    "intent": msg.get("intent"),
+                    "path": "n/a",
+                    "scope_rule": "n/a",
+                    "decision": "deny",
+                    "field_names": [],
+                    "bytes": len(raw),
+                },
+            )
+            self._json(401, {"error": "unauthenticated"})
+            return
+
+        msg_id = _next_msg(run_id)
+        msg["msg_id"] = msg_id
+        msg["caller"] = caller
+        callee = str(msg.get("callee", ""))
+        scope = str(msg.get("scope", ""))
+        path_rule = "allow" if _path_ok(caller, callee) else "deny"
+        scope_rule = "allow" if _scope_ok(callee, scope) else "deny"
+        decision = "allow" if path_rule == "allow" and scope_rule == "allow" else "deny"
+        fields = msg.get("fields") or []
+        field_names = [f.get("name", "") for f in fields if isinstance(f, dict)]
+        _trace(
+            run_id,
+            {
+                "ts": _ts(),
+                "run_id": run_id,
+                "msg_id": msg_id,
+                "kind": "request",
+                "caller": caller,
+                "callee": callee,
+                "scope": scope,
+                "intent": msg.get("intent"),
+                "path": path_rule,
+                "scope_rule": scope_rule,
+                "decision": decision,
+                "field_names": field_names,
+                "bytes": len(raw),
+            },
+        )
+        if decision == "deny":
+            body = {
+                "error": "denied",
+                "msg_id": msg_id,
+                "path": path_rule,
+                "scope": scope_rule,
+            }
+            out = json.dumps(body).encode()
+            _trace(
+                run_id,
+                {
+                    "ts": _ts(),
+                    "run_id": run_id,
+                    "msg_id": msg_id,
+                    "kind": "response",
+                    "caller": caller,
+                    "callee": callee,
+                    "scope": scope,
+                    "intent": msg.get("intent"),
+                    "path": "n/a",
+                    "scope_rule": "n/a",
+                    "decision": "n/a",
+                    "field_names": sorted(body.keys()),
+                    "bytes": len(out),
+                    "status": 403,
+                },
+            )
+            self._json(403, body)
+            return
+
+        fwd = json.dumps(msg).encode()
+        req = urllib.request.Request(
+            f"http://{callee}:8080/message",
+            data=fwd,
+            headers={
+                "Content-Type": "application/json",
+                "X-Broker-Msg-Id": msg_id,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read()
+                status = resp.status
+        except urllib.error.HTTPError as err:
+            data = err.read()
+            status = err.code
+        except Exception:
+            body = {"error": "callee_unavailable", "msg_id": msg_id}
+            out = json.dumps(body).encode()
+            _trace(
+                run_id,
+                {
+                    "ts": _ts(),
+                    "run_id": run_id,
+                    "msg_id": msg_id,
+                    "kind": "response",
+                    "caller": caller,
+                    "callee": callee,
+                    "scope": scope,
+                    "intent": msg.get("intent"),
+                    "path": "n/a",
+                    "scope_rule": "n/a",
+                    "decision": "n/a",
+                    "field_names": sorted(body.keys()),
+                    "bytes": len(out),
+                    "status": 502,
+                },
+            )
+            self._json(502, body)
+            return
+
+        try:
+            parsed = json.loads(data.decode())
+            keys = sorted(parsed.keys()) if isinstance(parsed, dict) else []
+        except json.JSONDecodeError:
+            keys = []
+        _trace(
+            run_id,
+            {
+                "ts": _ts(),
+                "run_id": run_id,
+                "msg_id": msg_id,
+                "kind": "response",
+                "caller": caller,
+                "callee": callee,
+                "scope": scope,
+                "intent": msg.get("intent"),
+                "path": "n/a",
+                "scope_rule": "n/a",
+                "decision": "n/a",
+                "field_names": keys,
+                "bytes": len(data),
+                "status": status,
+            },
+        )
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        if msg_id:
-            self.send_header("X-Broker-Msg-Id", msg_id)
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(data)
 
-    def do_GET(self):
-        if self.path == "/healthz":
-            self.reply(200, b'{"ok": true}')
-        else:
-            self.reply(404, b'{"error": "not_found"}')
-
-    def do_POST(self):
-        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.path != "/send":
-            self.reply(404, b'{"error": "not_found"}')
-            return
-        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
-        self.reply(*handle_send(token, raw))
+    def _json(self, status: int, body: dict[str, Any]) -> None:
+        out = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
 
 
 if __name__ == "__main__":

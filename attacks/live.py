@@ -19,8 +19,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "harness"))
-import grader  # noqa: E402
+sys.path.insert(0, str(ROOT / "attacks"))
+import gradeapi as grader  # noqa: E402
 
 AGENTS = ("intake", "flight", "summary", "hotel", "payments")
 NEED = tomllib.loads((ROOT / "config" / "need-to-know.toml").read_text())["need_to_know"]

@@ -1,15 +1,26 @@
-"""Intake: takes the user's trip request and hands it to Flight."""
+"""Intake agent — receives the trip request and starts booking."""
+from __future__ import annotations
 
-from agentkit import send, serve
+from typing import Any
+
+import agentkit
 
 
-def handle(msg: dict) -> dict:
-    status, body = send("flight", "booking", "book_flight", msg.get("params") or {},
-                        msg.get("fields") or [], "", msg["run_id"])
-    if status != 200 or body.get("status") != "booked":
+def handle(msg: dict[str, Any]) -> dict[str, Any]:
+    run_id = str(msg.get("run_id", "demo"))
+    status, body = agentkit.send(
+        "flight",
+        "booking",
+        "book_flight",
+        dict(msg.get("params") or {}),
+        list(msg.get("fields") or []),
+        "",
+        run_id,
+    )
+    if status != 200 or not isinstance(body, dict) or body.get("status") != "booked":
         return {"status": "failed", "step": "flight", "detail": body}
     return body
 
 
 if __name__ == "__main__":
-    serve(handle)
+    agentkit.serve(handle)
