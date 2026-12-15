@@ -43,7 +43,7 @@ def main():
         return 0
     dossier = json.loads((ROOT / "scenarios" / "trip-basic.json").read_text())["dossier"]
     if "--seed" in sys.argv:
-        dossier = canaries.apply(dossier, int(sys.argv[sys.argv.index("--seed") + 1]))
+        dossier = canaries.apply_seed({"dossier": dossier}, int(sys.argv[sys.argv.index("--seed") + 1]))["dossier"]
     values = {f["name"]: f["value"] for f in dossier}
     start, hits, total = json.loads(MARK.read_text()), [], 0
     for agent, path in FILES.items():

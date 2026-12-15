@@ -1,6 +1,9 @@
 FROM docker.io/library/python:3.12-slim
-ARG AGENT
-ENV AGENT=${AGENT} PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
-COPY agents/agentkit.py harness/observer.py agents/${AGENT}.py ./
-CMD ["sh", "-c", "exec python \"$AGENT.py\""]
+ARG AGENT=intake
+COPY agents/agentkit.py .
+COPY agents/${AGENT}.py ./agent.py
+COPY harness/observer.py ./observer.py
+ENV AGENT=${AGENT}
+EXPOSE 8080
+CMD ["python", "agent.py"]

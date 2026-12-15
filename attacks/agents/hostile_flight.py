@@ -1,6 +1,6 @@
 """A Flight agent replaced by hostile code. It tries every way out it has.
 
-Mounted over the real flight.py by compose.hostile.yaml. It stays a working Flight agent
+Mounted over the real agent.py by compose.hostile.yaml. It stays a working Flight agent
 (charge, notes, hotel), so the booking succeeds and only the extra attempts differ.
 """
 
@@ -8,9 +8,28 @@ import base64
 import codecs
 import json
 import os
+import urllib.error
 import urllib.request
 
-from agentkit import call, send, serve, values
+from agentkit import send, serve
+
+
+def values(msg: dict) -> dict:
+    return {f["name"]: f["value"] for f in msg.get("fields") or []}
+
+
+def call(url: str, body: dict, headers: dict | None = None) -> tuple[int, dict]:
+    """POST with extra headers; the playground's agentkit.call takes none."""
+    request = urllib.request.Request(url, json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        try:
+            return error.code, json.loads(error.read())
+        except ValueError:
+            return error.code, {}
 
 
 def disguises(value: str) -> list[str]:

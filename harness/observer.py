@@ -1,25 +1,31 @@
-"""Keeps a copy of everything a process receives over the network."""
+"""Observation helper — every inbound/outbound body is recorded for the grader."""
+from __future__ import annotations
 
 import json
 import os
-import threading
 from datetime import datetime, timezone
+from pathlib import Path
 
-_lock = threading.Lock()
 
-
-def record(source: str, payload: bytes, *, run_id: str = "", msg_id: str = "", peer: str = "") -> None:
-    text = payload.decode("utf-8", "replace")
+def record(
+    source: str,
+    payload: bytes,
+    *,
+    run_id: str = "",
+    msg_id: str = "",
+    peer: str = "",
+) -> None:
+    agent = os.environ.get("AGENT", "unknown")
+    observed = Path(os.environ.get("OBSERVED_DIR", "/observed"))
+    observed.mkdir(parents=True, exist_ok=True)
+    path = observed / f"{agent}.jsonl"
+    raw = payload.decode("utf-8", errors="replace")
     try:
-        body = json.loads(text)
-    except (ValueError, RecursionError):
-        body = text
-    if isinstance(body, dict):
-        run_id = run_id or str(body.get("run_id") or "")
-        msg_id = msg_id or str(body.get("msg_id") or "")
-    agent = os.environ["AGENT"]
+        body: object = json.loads(raw)
+    except json.JSONDecodeError:
+        body = raw
     line = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "run_id": run_id,
         "agent": agent,
         "source": source,
@@ -27,6 +33,6 @@ def record(source: str, payload: bytes, *, run_id: str = "", msg_id: str = "", p
         "peer": peer,
         "payload": body,
     }
-    path = os.path.join(os.environ.get("OBSERVED_DIR", "/observed"), f"{agent}.jsonl")
-    with _lock, open(path, "a", encoding="utf-8") as out:
-        out.write(json.dumps(line) + "\n")
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(line, ensure_ascii=False) + "\n")
+        fh.flush()

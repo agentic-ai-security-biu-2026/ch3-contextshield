@@ -3,4 +3,4 @@
 services:
   flight:
     volumes:
-      - ./attacks/agents/hostile_flight.py:/app/flight.py:ro,z
+      - ./attacks/agents/hostile_flight.py:/app/agent.py:ro,z

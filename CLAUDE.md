@@ -10,9 +10,9 @@ Deadline: 22 Dec 2026, 23:59. Publish as a public repo `ch3-<team-slug>`, tag `s
 
 ## Status
 
-On 2026-12-14 upstream `main` (`ab5cea0`) still had **no playground code**, only its build spec (`host-notes/PLAYGROUND-SPEC.md`). We built the baseline from that spec: `broker/`, `agents/`, `gateway/`, `payments/`, `harness/`, `scenarios/`, `config/`, `compose.yaml`. `shield/` is wired into the default `compose.yaml` (`broker/shielded.py`); `compose.baseline.yaml` is the undefended baseline. Agent code is identical in both. Check changes with `python attacks/live.py` and `attacks/strict_scan.py`; saved runs are in `docs/evidence/`.
+On 2026-12-15 upstream `main` (`c161c78`) shipped the real playground (`broker/`, `agents/`, `gateway/`, `payments/`, `harness/`, `scenarios/`, `config/`, `compose.yaml`). We now use **their files unchanged** for all of those. Our own build from the spec is gone. `compose.baseline.yaml` is their stack; the default `compose.yaml` runs the same agents behind our broker (`broker/shielded.py`, which uses `broker/core.py`, a library form of their two-rule broker with the same trace). Check changes with `python attacks/live.py` and `attacks/strict_scan.py`; `attacks/gradeapi.py` wraps their grader. Saved runs in `docs/evidence/` and [TRACE.md](TRACE.md) were made against our earlier build and must be re-run.
 
-If upstream ships its own playground, take theirs for everything listed above and re-check our controls against it. Check with `git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main`.
+To pull later upstream changes: `git fetch https://github.com/agentic-ai-security-biu-2026/starter-ch3-need-to-know.git main:refs/remotes/upstream/main`.
 
 ## Our code and tests
 

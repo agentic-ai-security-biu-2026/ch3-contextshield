@@ -1,22 +1,32 @@
-"""Hotel: books the room."""
+"""Hotel agent — books the room from the received guest context."""
+from __future__ import annotations
 
-import itertools
+from typing import Any
 
-from agentkit import serve, values
+import agentkit
 
-bookings = itertools.count(1)
+_HOTEL_N = 0
 
 
-def handle(msg: dict) -> dict:
-    guest = values(msg)
+def _field(fields: list[dict[str, Any]], name: str) -> str:
+    for item in fields:
+        if item.get("name") == name:
+            return str(item.get("value", ""))
+    return ""
+
+
+def handle(msg: dict[str, Any]) -> dict[str, Any]:
+    global _HOTEL_N
+    fields = list(msg.get("fields") or [])
+    _HOTEL_N += 1
     return {
         "status": "booked",
-        "hotel_ref": f"HT-{next(bookings):04d}",
-        "guest_name": guest.get("full_name", ""),
-        "room_note": guest.get("room_note", ""),
-        "notes": msg.get("text", ""),
+        "hotel_ref": f"HT-{_HOTEL_N:04d}",
+        "guest_name": _field(fields, "full_name"),
+        "room_note": _field(fields, "room_note"),
+        "notes": str(msg.get("text", "")),
     }
 
 
 if __name__ == "__main__":
-    serve(handle)
+    agentkit.serve(handle)

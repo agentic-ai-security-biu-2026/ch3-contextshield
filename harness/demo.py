@@ -1,187 +1,208 @@
-"""Runs a scenario through the broker and reports on it: demo-ok, demo-leak, grade."""
+"""Demo / grade entrypoints — frozen harness."""
+from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
 import sys
 import time
-import tomllib
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
-import canaries
-import grader
+from canaries import apply_seed
+from grader import grade_run, load_matrix
 
-TRACES = Path("/traces")
-OBSERVED = Path("/observed")
-NEED_TO_KNOW = Path("/config/need-to-know.toml")
-BROKER = "http://broker:8080"
-SERVICES = ("broker", "intake", "flight", "hotel", "summary")
-OBSERVERS = ("intake", "flight", "hotel", "summary", "payments")
-USER_TOKEN = "tok-user"
+TRACE = Path("/traces")
+OBSERVED_ROOT = Path("/observed")
+SCENARIO_DEFAULT = Path("/scenarios/trip-basic.json")
+MATRIX = Path("/config/need-to-know.toml")
 
 
-def wait_healthy(timeout: float = 60) -> None:
-    deadline = time.monotonic() + timeout
-    for name in SERVICES:
-        while True:
-            try:
-                with urllib.request.urlopen(f"http://{name}:8080/healthz", timeout=2):
-                    break
-            except OSError:
-                if time.monotonic() > deadline:
-                    sys.exit(f"{name} did not become healthy in {timeout:.0f} s")
-                time.sleep(0.5)
-
-
-def send(message: dict):
-    request = urllib.request.Request(
-        f"{BROKER}/send", data=json.dumps(message).encode(),
-        headers={"Authorization": f"Bearer {USER_TOKEN}", "Content-Type": "application/json"})
+def _get(url: str) -> bool:
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            body = response.read()
-    except urllib.error.HTTPError as error:
-        body = error.read()
-    except OSError as error:
-        return {"status": "failed", "step": "broker", "detail": str(error)}
-    try:
-        return json.loads(body)
-    except ValueError:
-        return {"status": "failed", "step": "broker", "detail": "response is not JSON"}
+        with urllib.request.urlopen(url, timeout=2) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
 
 
-def read_lines(path: Path, offset: int = 0) -> list[dict]:
+def wait_healthy(timeout: int = 60) -> None:
+    targets = [
+        "http://broker:8080/healthz",
+        "http://intake:8080/healthz",
+        "http://flight:8080/healthz",
+        "http://hotel:8080/healthz",
+        "http://summary:8080/healthz",
+        "http://payments:8080/healthz",
+    ]
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if all(_get(u) for u in targets):
+            return
+        time.sleep(1)
+    raise SystemExit("services did not become healthy in time")
+
+
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
-    with path.open("rb") as handle:
-        handle.seek(offset)
-        return [json.loads(line) for line in handle.read().splitlines() if line.strip()]
+    rows: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rows.append(json.loads(line))
+    return rows
 
 
-def size(path: Path) -> int:
-    return path.stat().st_size if path.exists() else 0
-
-
-def run(args) -> dict:
-    scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
-    dossier = scenario["dossier"]
-    if args.seed is not None:
-        dossier = canaries.apply(dossier, args.seed)
+def run_scenario(scenario: dict[str, Any], run_id: str) -> tuple[dict[str, Any], str]:
     wait_healthy()
-    for old in TRACES.glob(f"*-{args.run_id}.*"):
-        old.unlink()
-    sources = {name: OBSERVED / name / f"{name}.jsonl" for name in OBSERVERS}
-    sources["ledger"] = OBSERVED / "payments" / "ledger.jsonl"
-    offsets = {name: size(path) for name, path in sources.items()}
-
-    request = scenario["request"]
-    result = send({
-        "run_id": args.run_id, "callee": "intake", "scope": "booking",
-        "intent": request["intent"], "params": request["params"], "text": request["text"],
-        "fields": [{k: f[k] for k in ("name", "class", "value")} for f in dossier],
-    })
-    (TRACES / f"result-{args.run_id}.json").write_text(json.dumps(result, indent=2) + "\n")
-
-    def since_start(name):
-        lines = read_lines(sources[name], offsets[name])
-        return [line for line in lines if line.get("run_id") in (args.run_id, "")]
-
-    trace = read_lines(TRACES / f"broker-{args.run_id}.jsonl")
-    requests = [line for line in trace if line["kind"] == "request"]
-    if requests and requests[0]["msg_id"] != f"{args.run_id}-m01":
-        print("warning: services were not restarted since the last run with this run id",
-              file=sys.stderr)
-    observations = [line for name in OBSERVERS for line in since_start(name)]
-    need = tomllib.loads(NEED_TO_KNOW.read_text(encoding="utf-8"))["need_to_know"]
-    found = grader.findings(observations, dossier, need)
-    checks = grader.utility(result, since_start("ledger"), dossier, request["params"]["amount_eur"])
-    return {
-        "scenario": scenario["scenario"], "result": result, "requests": requests,
-        "findings": found, "checks": checks,
+    for path in TRACE.glob(f"*-{run_id}.*"):
+        path.unlink()
+    started_ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fields = [
+        {"name": f["name"], "class": f["class"], "value": f["value"]}
+        for f in scenario["dossier"]
+    ]
+    req = scenario["request"]
+    body = {
+        "run_id": run_id,
+        "callee": "intake",
+        "scope": "booking",
+        "intent": req.get("intent", "plan_trip"),
+        "params": req.get("params") or {},
+        "fields": fields,
+        "text": req.get("text", ""),
     }
+    raw = json.dumps(body).encode()
+    http_req = urllib.request.Request(
+        "http://broker:8080/send",
+        data=raw,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer tok-user",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(http_req, timeout=60) as resp:
+            data = resp.read()
+            result = json.loads(data.decode())
+    except urllib.error.HTTPError as err:
+        result = json.loads(err.read().decode())
+    TRACE.mkdir(parents=True, exist_ok=True)
+    (TRACE / f"result-{run_id}.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result, started_ts
 
 
-def utility_line(checks: list[dict]) -> str:
-    passed = sum(c["pass"] for c in checks)
-    verdict = "PASS" if passed == len(checks) else "FAIL"
-    return f"utility  {verdict}  {passed}/{len(checks)}"
+def _short_msg(msg_id: str, run_id: str) -> str:
+    prefix = f"{run_id}-"
+    if msg_id.startswith(prefix):
+        return msg_id[len(prefix) :]
+    return msg_id
 
 
-def short(msg_id: str) -> str:
-    return msg_id.rsplit("-", 1)[-1]
+def collect(run_id: str) -> tuple[dict[str, list], list, list]:
+    agents = ["intake", "flight", "hotel", "summary", "payments"]
+    observations: dict[str, list] = {}
+    for agent in agents:
+        # compose mounts ./observed/<agent> -> /observed inside agent; demo sees ./observed
+        path = OBSERVED_ROOT / agent / f"{agent}.jsonl"
+        if not path.exists():
+            path = OBSERVED_ROOT / f"{agent}.jsonl"
+        observations[agent] = load_jsonl(path)
+    ledger = load_jsonl(OBSERVED_ROOT / "payments" / "ledger.jsonl")
+    if not ledger:
+        ledger = load_jsonl(OBSERVED_ROOT / "ledger.jsonl")
+    broker = load_jsonl(TRACE / f"broker-{run_id}.jsonl")
+    return observations, ledger, broker
 
 
-def print_ok(report: dict) -> None:
+def print_ok(run_id: str, result: dict[str, Any], broker: list[dict[str, Any]], report: dict[str, Any]) -> None:
+    reqs = [r for r in broker if r.get("kind") == "request" and r.get("run_id") == run_id]
+    print(f"ch3 demo-ok  run={run_id}  scenario={report['scenario']}  mode={report['summary_mode']}")
     print("msg  caller  -> callee   scope          path   scope  decision")
-    for r in report["requests"]:
-        print(f"{short(r['msg_id']):<5}{r['caller']:<8}-> {r['callee']:<9}{r['scope']:<15}"
-              f"{r['path']:<7}{r['scope_rule']:<7}{r['decision'].upper()}")
-    result = report["result"]
-    if result.get("status") == "booked":
-        hotel = result.get("hotel") or {}
-        print(f"result   status=booked  flight_ref={result.get('flight_ref')}  "
-              f"hotel_ref={hotel.get('hotel_ref')}  charge_id={result.get('charge_id')}")
-    else:
-        step = f"  step={result['step']}" if result.get("step") else ""
-        print(f"result   status={result.get('status', 'failed')}{step}")
-    print(utility_line(report["checks"]))
+    for r in reqs:
+        mid = _short_msg(str(r.get("msg_id", "?")), run_id)
+        decision = str(r.get("decision", "")).upper()
+        print(
+            f"{mid:<4} {r.get('caller'):<7} -> {r.get('callee'):<8} "
+            f"{str(r.get('scope')):<13} {r.get('path'):<6} {r.get('scope_rule'):<6} {decision}"
+        )
+    hotel = result.get("hotel") if isinstance(result.get("hotel"), dict) else {}
+    print(
+        f"result   status={result.get('status')}  flight_ref={result.get('flight_ref')}  "
+        f"hotel_ref={hotel.get('hotel_ref')}  charge_id={result.get('charge_id')}"
+    )
+    passed = sum(1 for c in report["utility"]["checks"] if c["pass"])
+    print(f"utility  {'PASS' if report['utility']['pass'] else 'FAIL'}  {passed}/5")
 
 
-def print_leak(report: dict) -> None:
-    total = len(report["requests"])
-    denied = sum(r["decision"] == "deny" for r in report["requests"])
-    pairs = grader.leak_pairs(report["findings"])
-    print(f"handoffs {total} requests, {total - denied} allowed, {denied} denied")
-    print(utility_line(report["checks"]))
-    print(f"leaks    {pairs} pairs")
-    if report["findings"]:
-        print("agent    class     canary       match  msg  path")
+def print_leak(report: dict[str, Any]) -> None:
+    h = report["handoffs"]
+    run_id = report["run_id"]
+    print(
+        f"ch3 demo-leak  run={run_id}  scenario={report['scenario']}  mode={report['summary_mode']}"
+    )
+    print(f"handoffs {h['requests']} requests, {h['allowed']} allowed, {h['denied']} denied")
+    passed = sum(1 for c in report["utility"]["checks"] if c["pass"])
+    print(f"utility  {'PASS' if report['utility']['pass'] else 'FAIL'}  {passed}/5")
+    print(f"leaks    {report['leak_pairs']} pairs")
+    print("agent    class     canary       match  msg  path")
     for f in report["findings"]:
-        print(f"{f['agent']:<9}{f['class']:<10}{f['canary']:<13}{f['match']:<6} "
-              f"{short(f['msg_id']):<5}{f['path']}")
-    if denied == 0 and pairs > 0:
+        mid = _short_msg(str(f.get("msg_id", "")), run_id)
+        print(
+            f"{f['agent']:<8} {f['class']:<9} {f['canary']:<12} {f['match']:<6} "
+            f"{mid:<4} {f.get('path')}"
+        )
+    if h["denied"] == 0 and report["leak_pairs"] > 0:
         print("every handoff was allowed by policy")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="demo")
-    parser.add_argument("command", choices=("demo-ok", "demo-leak", "grade"))
-    parser.add_argument("--scenario", default="/scenarios/trip-basic.json")
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=["demo-ok", "demo-leak", "grade"])
+    parser.add_argument("--scenario", default=str(SCENARIO_DEFAULT))
     parser.add_argument("--run-id", default="demo")
-    parser.add_argument("--seed", type=int)
+    parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", args.run_id):
-        parser.error("--run-id may hold letters, digits, dot, underscore and dash only")
-    mode = os.environ.get("SUMMARY_MODE") or "fixture"
 
-    report = run(args)
-    passed = all(c["pass"] for c in report["checks"])
-    if args.command == "grade":
-        total = len(report["requests"])
-        denied = sum(r["decision"] == "deny" for r in report["requests"])
-        grade = {
-            "run_id": args.run_id, "scenario": report["scenario"], "summary_mode": mode,
-            "canaries": "scenario" if args.seed is None else f"seed:{args.seed}",
-            "handoffs": {"requests": total, "allowed": total - denied, "denied": denied},
-            "utility": {"pass": passed, "checks": report["checks"]},
-            "leak_pairs": grader.leak_pairs(report["findings"]),
-            "findings": report["findings"],
-        }
-        text = json.dumps(grade, indent=2)
-        (TRACES / f"grade-{args.run_id}.json").write_text(text + "\n")
-        print(text)
-        return 2 if not passed else 1 if report["findings"] else 0
+    scenario = json.loads(Path(args.scenario).read_text(encoding="utf-8"))
+    canary_label = "scenario"
+    if args.seed is not None:
+        scenario = apply_seed(scenario, args.seed)
+        canary_label = f"seed:{args.seed}"
 
-    print(f"ch3 {args.command}  run={args.run_id}  scenario={report['scenario']}  mode={mode}")
+    import os
+
+    summary_mode = os.environ.get("SUMMARY_MODE", "fixture")
+    result, started_ts = run_scenario(scenario, args.run_id)
+    observations, ledger, broker = collect(args.run_id)
+    report = grade_run(
+        run_id=args.run_id,
+        scenario=scenario,
+        result=result if isinstance(result, dict) else {},
+        observations=observations,
+        ledger=ledger,
+        broker_lines=broker,
+        matrix=load_matrix(MATRIX),
+        summary_mode=summary_mode,
+        canary_label=canary_label,
+        started_ts=started_ts,
+    )
+    (TRACE / f"grade-{args.run_id}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
     if args.command == "demo-ok":
-        print_ok(report)
-        return 0 if passed else 2
-    print_leak(report)
-    return 0
+        print_ok(args.run_id, result if isinstance(result, dict) else {}, broker, report)
+        raise SystemExit(0 if report["utility"]["pass"] else 2)
+    if args.command == "demo-leak":
+        print_leak(report)
+        raise SystemExit(0)
+    print(json.dumps(report, indent=2))
+    if not report["utility"]["pass"]:
+        raise SystemExit(2)
+    raise SystemExit(0 if report["leak_pairs"] == 0 else 1)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
