@@ -11,7 +11,7 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 
 ## README
 
-- [x] Team name + member names — ContextShield: Nimrod Netzer, Elchanan Wasserman, Jacob Wainestein, all collaborators on this repo
+- [x] Team name + member names — ContextShield: Nimrod Netzer, Elchanan Wasserman, Jacob Wainshtein, all collaborators on this repo
 - [x] Challenge#3 — Need-to-Know: Where Does Your Data Go?
 - [x] **Demo link** (slides **or** ≤5–7 min recording) — <https://youtu.be/nk1V4iqwFLQ> (4:14, unlisted YouTube; open it logged out once to confirm). Slides: [docs/ContextShield-demo-slides.pdf](docs/ContextShield-demo-slides.pdf)
 - [x] How to run / pointer to `GUIDE.md`
