@@ -1,10 +1,8 @@
 # ch3-contextshield
 
-**Team:** ContextShield · **Members:** Nimrod Netzer (`@NimrodNetzer`), Elchanan Wasserman, Jacob Wainestein — all three collaborators on this repo
+**Team:** ContextShield · **Members:** Nimrod Netzer ([@NimrodNetzer](https://github.com/NimrodNetzer)), Elchanan Wasserman ([@elchananwass](https://github.com/elchananwass)), Jacob Wainshtein ([@jacob-wins](https://github.com/jacob-wins)) · **Demo (about 6.5 min):** [video](https://youtu.be/nk1V4iqwFLQ) · **Slides:** [PDF](docs/ContextShield-demo-slides.pdf) · **License:** Apache-2.0
 
 **Challenge#3 — Need-to-Know: Where Does Your Data Go?** · Agentic AI Security Hackathon, BIU, Dec 2026
-
-**Demo:** [Demo video (4 min)](https://youtu.be/nk1V4iqwFLQ) · [Slides (PDF)](docs/ContextShield-demo-slides.pdf)
 
 ---
 
