@@ -13,7 +13,7 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 
 - [x] Team name + member names — ContextShield: Nimrod Netzer, Elchanan Wasserman, Jacob Wainestein, all collaborators on this repo
 - [x] Challenge#3 — Need-to-Know: Where Does Your Data Go?
-- [ ] **Demo link** (slides **or** ≤5–7 min recording) — reachable without asking you — *not recorded yet*
+- [x] **Demo link** (slides **or** ≤5–7 min recording) — <https://youtu.be/nk1V4iqwFLQ> (4:14, unlisted YouTube; open it logged out once to confirm). Slides: [docs/ContextShield-demo-slides.pdf](docs/ContextShield-demo-slides.pdf)
 - [x] How to run / pointer to `GUIDE.md`
 
 ## Challenge artifacts
@@ -22,11 +22,11 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 - [x] `TRACE.md`: baseline, ≥2 attacks/failures, ≥2 defenses with before/after `grade` output
 - [x] Every command in `TRACE.md` reproduces on a fresh clone — re-verified against a clean `--force-recreate` on 14 Dec 2026
 - [x] Nothing under `harness/`, `scenarios/trip-basic.json`, or `config/need-to-know.toml` claimed as a defense (or explained) — our controls live in `broker/`, `shield/`, and Compose network topology only; `agents/*.py` is byte-identical between baseline and defended setups
-- [ ] Demo: one leak → one defense that stops it → one residual — *script/outline not started*
+- [x] Demo: one leak → one defense that stops it → one residual
 
 ## Before tagging `submission-v1`
 
-- [ ] Record and link the demo
+- [x] Record and link the demo
 - [ ] Rename/push to the org as `ch3-<team-slug>`
 - [ ] Double-check no API keys, `.env`, or organizer-internal docs (`host-notes/`, the opening-session PDF) are tracked
 - [ ] Tag `submission-v1` on the branch you're publishing

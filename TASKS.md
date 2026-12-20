@@ -7,7 +7,7 @@ write-up. What's below is what only a person on the team can finish — deadline
 
 ## Blocking submission
 
-- [ ] **Demo — slides or a ≤5–7 min recording.** Not started. Needs to show:
+- [x] **Demo — recorded and linked** (<https://youtu.be/nk1V4iqwFLQ>, 4:14, in `README.md` and `SUBMIT.md`, plus slides at `docs/ContextShield-demo-slides.pdf`). It was to show:
       one leak (baseline `demo-leak`), one defense stopping it (`grade`
       before/after), and one residual risk named honestly. The HTML write-up
       (`https://claude.ai/artifact/XvZBtZuXvtczxQekvnwSaD`) and `TRACE.md`
