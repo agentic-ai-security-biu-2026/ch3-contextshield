@@ -4,7 +4,7 @@
 
 **Challenge#3 — Need-to-Know: Where Does Your Data Go?** · Agentic AI Security Hackathon, BIU, Dec 2026
 
-**Demo:** `<demo link — TODO: slides or ≤5–7 min recording, reachable without asking>`
+**Demo:** [Demo video (4 min)](https://youtu.be/nk1V4iqwFLQ) · [Slides (PDF)](docs/ContextShield-demo-slides.pdf)
 
 ---
 
