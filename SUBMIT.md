@@ -4,9 +4,9 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 
 ## Repo
 
-- [ ] Published under [`agentic-ai-security-biu-2026`](https://github.com/agentic-ai-security-biu-2026) as **`ch3-<team-slug>`** — *TODO: pick a team slug and create that repo in the org; we've only pushed to a private fork so far*
-- [ ] Was private during build is fine; **public** by **22 Dec 2026, 23:59**
-- [ ] Tag **`submission-v1`** on the default branch
+- [x] Published under [`agentic-ai-security-biu-2026`](https://github.com/agentic-ai-security-biu-2026) as **`ch3-contextshield`**
+- [x] Was private during build is fine; **public** by **22 Dec 2026, 23:59**
+- [x] Tag **`submission-v1`** on the default branch
 - [x] Apache-2.0 `LICENSE`; no real PII/secrets (`.env` stays local — confirmed not tracked, see `.gitignore`)
 
 ## README
@@ -27,6 +27,6 @@ Full process: [hub submission guide](https://github.com/agentic-ai-security-biu-
 ## Before tagging `submission-v1`
 
 - [x] Record and link the demo
-- [ ] Rename/push to the org as `ch3-<team-slug>`
-- [ ] Double-check no API keys, `.env`, or organizer-internal docs (`host-notes/`, the opening-session PDF) are tracked
-- [ ] Tag `submission-v1` on the branch you're publishing
+- [x] Rename/push to the org as `ch3-contextshield`
+- [x] Double-check no API keys, `.env`, or organizer-internal docs (`host-notes/`, the opening-session PDF) are tracked
+- [x] Tag `submission-v1` on the branch you're publishing
